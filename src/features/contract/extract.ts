@@ -49,6 +49,8 @@ export const GROUND_PROMPT_VERSION = 'ground-box.v1';
 const ON_DEVICE_MAX_SIDE = 1024;
 const CLOUD_MAX_SIDE = 1536;
 const MAX_PER_BAND = 8;
+/** A band with less ink than this (share of its pixels) has nothing drawn in it. */
+const BLANK_BAND_INK = 0.001;
 const DEDUPE_IOU = 0.6;
 const VIEWPORT_ORDER: ViewportId[] = ['desktop', 'mobile', 'tablet'];
 const RETRY_SUFFIX = '\nReturn only valid JSON matching the schema.';
@@ -269,6 +271,19 @@ export async function runExtract(
     const drafts: Draft[] = [];
 
     for (const band of bands) {
+      // A band with nothing drawn in it (the empty end of a page) only invites invented elements: not sent.
+      if ((await d.measure.inkRatio(pixels, band.rect)) < BLANK_BAND_INK) {
+        push({
+          step: `extract-contract:${design.viewport}:band-${band.index}`,
+          engine: plan.mode === 'ONLY_IN_CLOUD' ? 'cloud' : 'on-device',
+          durationMs: 0,
+          bytesSent: 0,
+          requestedMode: plan.mode,
+          promptVersion: EXTRACT_PROMPT_VERSION,
+          note: 'Band is blank: not sent',
+        });
+        continue;
+      }
       const letterbox = maxSide === ON_DEVICE_MAX_SIDE; // cloud models handle any aspect ratio; Chrome stretches
       const img = await d.codec.crop(blobs.get(design.id) as Blob, band.rect, maxSide, 'image/jpeg', { letterbox });
       const lb = img.letterbox ?? IDENTITY;

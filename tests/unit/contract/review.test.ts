@@ -50,7 +50,10 @@ const codec = (): ImageCodec => ({
     throw new Error('unused');
   },
 });
-const measure = { snapRegion: async (_i: unknown, r: object) => ({ rect: r, iou: 1 }) } as unknown as MeasureClient;
+const measure = {
+  snapRegion: async (_i: unknown, r: object) => ({ rect: r, iou: 1 }),
+  inkRatio: async () => 1,
+} as unknown as MeasureClient;
 const config: RuntimeConfig = { get: () => DEFAULT_RUNTIME_VALUES, refresh: async () => undefined };
 
 const status = (s: Partial<EngineStatus> = {}): EngineStatus => ({

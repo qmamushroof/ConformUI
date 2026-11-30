@@ -202,3 +202,12 @@ describe('region resolution for on-device boxes (real pages)', () => {
     expect(rectOf(find(r.contract.requirements, "'Get started'"))).toBeUndefined();
   });
 });
+
+describe('blank bands are not sent to the model', () => {
+  it('the 36 px strip of empty page under the card is never asked about (models invent a divider there)', async () => {
+    const r = await extractFor('a', LIST_A, GROUND_A);
+    const extractCalls = r.ai.calls.filter((c) => c.task === 'extract-contract');
+    expect(extractCalls).toHaveLength(1);
+    expect(extractCalls[0]?.user).toMatch(/band 1 of 2/);
+  });
+});

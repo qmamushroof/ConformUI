@@ -80,6 +80,7 @@ const codec = (): ImageCodec => ({
 
 const measure = {
   snapRegion: async (_img: unknown, r: Rect) => measureRects(r),
+  inkRatio: async () => 1,
 } as unknown as MeasureClient;
 
 const config: RuntimeConfig = { get: () => DEFAULT_RUNTIME_VALUES, refresh: async () => undefined };
