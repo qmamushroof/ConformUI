@@ -39,7 +39,7 @@ export function union(rs: Rect[]): Rect | undefined {
 export const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const NEAR_TEXT = 0.9;
 /** 1 for identical strings, falling with the edit distance relative to the longer one. */
-function similarity(a: string, b: string): number {
+export function similarity(a: string, b: string): number {
   if (a === b) return 1;
   const longest = Math.max(a.length, b.length);
   if (longest === 0 || longest > 400) return 0;

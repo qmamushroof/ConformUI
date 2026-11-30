@@ -24,6 +24,7 @@ import {
 } from '@kernel';
 import { minConfidence, resultFromOutcome } from './findings';
 import judgePrompt from './prompts/judge.v1.md?raw';
+import { crossCheckTextClaim } from './text-claim';
 import type { JudgeNeed, ResultOutcome, RunDeps, RunEvent, ViewportCtx } from './types';
 
 // The Judged stage (SPEC-RUN-01 step 3, SPEC-RUN-13, SPEC-AI-11, SPEC-SEC-07).
@@ -265,6 +266,7 @@ export async function judgeStage(
     engine: 'on-device' | 'cloud',
     origin?: 'precomputed',
   ): RequirementResult {
+    out = crossCheckTextClaim(out, i.req, i.v.dom);
     const cap = textOnly ? minConfidence(i.need.cap, 'medium') : i.need.cap;
     const confidence = minConfidence(out.confidence, cap);
     // SPEC-RUN-03: the small on-device model never earns a Pass below High confidence when it looked at an image.
