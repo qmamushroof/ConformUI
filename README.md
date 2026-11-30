@@ -324,6 +324,9 @@ Results recorded on the hosted app at https://conformui.web.app.
 | Hosted URL loads over HTTPS | Loads over HTTPS (HTTP 200, HSTS, nosniff, no-referrer); the second visit works offline and opens the shell and the sample |
 | App Check and cloud inference | App Check accepted, no 401 or 403; cloud inferenceSource seen (Gemini through AI Logic) |
 | Zero CSP violations on Hosting | Enforced CSP: zero violations for the sample flow, cloud Extract and Deep Analysis send |
+| Extract on-device (sample) | Gemma 4 on-device: 15 requirements in 112 s, labelled On-device, 0 B sent |
+| Run and Re-verify (sample) | Run: 6 fail, 4 pass, Measured 1 ms and Visual 190 ms; Re-verify: 5 resolved, 1 remaining |
+| Your own project | New project: 13 requirements extracted on-device in 82 s, Run, Copy fix prompt, Re-verify and report export all complete |
 | Lighthouse scores on the preview (advisory) | Production host: performance 88, accessibility 95, best practices 77, SEO 91; bundle size check passes |
 
 ## Demo video

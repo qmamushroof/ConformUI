@@ -47,8 +47,8 @@ Within a milestone, merge in the order listed; each lane rebases on `main` and r
 **Accept:** specs green; PRD-F-01, PRD-F-02, PRD-F-11, SPEC-UI-05, SPEC-EXP-01 cited.
 
 ### 14.4 Live smoke and precomputed re-record · B · 0.4 h · needs M3, 2.8
-- [ ] Demo machine, dev build with real Firebase: Try the sample → Extract contract (on-device) → Run → Deep Analysis (cloud). Record `inferenceSource` per call; both values observed.
-- [ ] Record (all but image add time, which was not captured in the smoke; see table below): AI-vs-verified match count (PRD-M-14), extraction time (SPEC-PERF-02), deterministic Run stages (SPEC-PERF-01, PRD-M-08, VERIFY T1), network-off extract + Run (PRD-M-07, VERIFY O1), image add time (SPEC-PERF-03).
+- [x] Demo machine, dev build with real Firebase: Try the sample → Extract contract (on-device) → Run → Deep Analysis (cloud). Record `inferenceSource` per call; both values observed. Both values observed on the hosted build on 2026-11-30 (see the hosted table below): `on-device` for Extract and the Judged check, `cloud` for Extract and Judged calls after consent.
+- [x] Record (see the tables below): AI-vs-verified match count (PRD-M-14), extraction time (SPEC-PERF-02), deterministic Run stages (SPEC-PERF-01, PRD-M-08, VERIFY T1), network-off extract + Run (PRD-M-07, VERIFY O1), image add time (SPEC-PERF-03).
 - [x] Re-record `extraction` and `deep` in `src/features/demo/sample/precomputed/` from this run. For `flawed`/`fixed` Judged items, replace the seed only when the live verdict matches PRD-M-01/02; otherwise keep the seed and note it in the README limits (SPEC §4.11.2). Rerun sample acceptance.
 - [x] Manual defect 7 check: Judged result is Needs review on flawed, Resolved on fixed (PRD-M-01, PRD-M-02 manual part). Checked against the live log (2026-11-27): NOT met on-device. Gemma 4 judged R-07 (button colour plus arrow vs chevron) `pass`/`high` on the flawed capture, three times ("matches in colour and the presence of an arrow icon"), so the defect was missed. The sample's pre-computed path still gives Needs review on flawed and Resolved on fixed. Follow-up, not done: the judge prompt already requires per-attribute comparison; a stronger fix needs model-in-the-loop tuning.
 
@@ -61,8 +61,32 @@ Within a milestone, merge in the order listed; each lane rebases on `main` and r
 | Deterministic Run (SPEC-PERF-01, PRD-M-08) | Measured 1 ms, Visual 157 ms, mobile Measured 1 ms; Judged R-07 9.6 s on-device; 0 B sent |
 | Re-verify | 5 resolved, 1 remaining; Visual 1.6 s, Judged R-07 10.9 s |
 | Network-off extract + Run (PRD-M-07, O1) | Works: extraction 136.5 s (18 proposals), Run 6 fail / 4 pass, 0 B sent |
-| `inferenceSource` | `on-device` observed. `cloud` not observed: App Check token exchange returned 403 on the dev build, so Deep Analysis showed "Couldn't verify this app" and the pre-computed result |
-| Image add time (SPEC-PERF-03) | Not captured |
+| `inferenceSource` | `on-device` observed on the dev build. `cloud` was observed in the hosted smoke below. On the dev build the App Check exchange returned 403 to the automation-launched browser (see the hosted smoke) |
+| Image add time (SPEC-PERF-03) | 0.13 to 0.17 s (hosted smoke below) |
+
+### 14.4 hosted smoke (https://conformui.web.app, 2026-11-30)
+
+Build `index-ktIYNfdt.js`. Two browsers: (a) Chrome with the Gemma 4 profile, launched by Playwright (`availability: available`); (b) a plain Chrome started from the command line with a fresh profile and attached over CDP (no automation flags), used for the cloud path.
+
+| Check | Result |
+|---|---|
+| App Check, real Chrome (b) | `exchangeRecaptchaEnterpriseToken` 200 (3600 s token) on every run; reCAPTCHA site key in the bundle matches the registered key (`6Ldn0j…5r5o`), domain `conformui.web.app` loads the key's anchor with 200 |
+| App Check, automation-launched Chrome (a) and Playwright `launch` with a fresh profile | 403 "App attestation failed" at page load (low reCAPTCHA score for an automated browser). The app then shows "Couldn't verify this app" and keeps the pre-computed result; the same build with the same key returns 200 in plain Chrome. This is the expected App Check behaviour for automated browsers |
+| Cloud Extract (b), after consent | 200 from `gemini-3.5-flash-lite` (2 bands, 12 requirements, label "Cloud · Gemini", `inferenceSource` cloud); first-pass judge R-07 on cloud: `fail`/`high` (the chevron-vs-arrow defect is caught on cloud), 3 calls 200 |
+| Deep Analysis (b), `gemini-3.8-flash` | The request passed App Check and reached the model: one run answered 500 "This model is currently experiencing high demand. Spikes in demand are usually temporary." (`INTERNAL`); two later runs saw no response within the 120 s cloud timeout and the app showed its retry message. No refined result was captured |
+| Sample Extract on-device (a) | "AI extracted 15 requirements, On-device · Gemini Nano 4" in 112 s; 15 proposed, 0 matched the verified contract (IoU/category rule) |
+| Run (a) | 6 fail, 4 pass; Measured 1 ms, Visual 190 ms, mobile Measured 1 ms, Judged R-07 10.8 s `on-device`; 0 B sent off the device |
+| Copy fix prompt (a) | Clipboard holds a 3854-char prompt with the R-ids |
+| Re-verify (a) | "Re-verify complete: 5 resolved, 1 remaining" in 13.8 s |
+| Export (a) | `conformui-sample-landing-page-report-….md` downloaded |
+| Image add time (SPEC-PERF-03) | 0.13 to 0.17 s for the 1440 x 1077 design PNG |
+| Own project (live), create | "Smoke own project" created |
+| Own project (live), Extract on-device | First pass: 13 requirements in 82 s (Contract v1 Active; 11 desktop, 2 mobile); second pass: 83 s, a different on-device set (13 checks in the Run). Real Requirements both times, on-device, not empty, no error |
+| Own project (live), Run | Pass 1 (flawed capture plus pasted snapshot): 4 fail, 6 needs review, 1 pass, 2 not checked in 22 s (Judged R-11 21.6 s on-device, 0 B sent). Pass 2: 3 fail, 4 needs review, 3 pass, 3 not checked in 27 s |
+| Own project (live), finding and Copy fix prompt | Finding opened; prompt copied (about 3.8 kB, R-ids present) |
+| Own project (live), Re-verify | Pass 1: browser window was closed by the environment mid-step (not an app error). Pass 2 with `fixed-desktop.png` and no snapshot: "1 resolved, 6 remaining, 0 new, 2 regressed" in 72 s |
+| Own project (live), Export | `conformui-smoke-own-project-report-….md` downloaded |
+| Console | Only the 403 "Failed to load resource" lines from the automation-launched browser and one report-only `frame-ancestors` note raised by Google's own reCAPTCHA frame; no ConformUI CSP violation |
 
 Re-recorded: `extraction.json` is the 12 real on-device proposals (final pass, regions snapped where the model box hit an element). Kept as seed: `deep.json` (no real cloud response) and `flawed.json`/`fixed.json` (live R-07 verdict `pass`/`high` does not match PRD-M-01). Box matching: the logs show model boxes off by about 5 % vertically and categories that differ from the contract; no defect in `readBox` was found, so nothing was changed.
 

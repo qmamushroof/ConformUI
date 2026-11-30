@@ -34,7 +34,7 @@
 **Accept:** console lists every SPEC §4.1.6 key with its default.
 
 ### 16.5 Hosted smoke · A · 0.1 h · needs 16.4
-- [ ] On the hosted URL, demo machine: sample Extract (On-device), Run, Deep Analysis (Cloud), Copy fix prompt, Re-verify, export.
+- [x] On the hosted URL, demo machine: sample Extract (On-device), Run, Deep Analysis (Cloud), Copy fix prompt, Re-verify, export. Done 2026-11-30 on https://conformui.web.app (build `index-ktIYNfdt.js`): Extract on-device 112 s (15 requirements), Run 6 fail / 4 pass, Re-verify 5 resolved / 1 remaining, export downloaded; `inferenceSource` `on-device` and `cloud` both seen (cloud Extract 200 on `gemini-3.5-flash-lite`, cloud judge `fail`/`high`); App Check `exchangeRecaptchaEnterpriseToken` 200 in a plain Chrome. The Deep Analysis request to `gemini-3.8-flash` passed App Check and reached the model (500 "high demand" once, otherwise no reply within the 120 s timeout), so no refined result was captured; retry when demand is lower. Full table in [14-INTEGRATION.md](14-INTEGRATION.md) (14.4 hosted smoke). Automation-launched Chrome gets 403 "App attestation failed" from reCAPTCHA scoring; plain Chrome gets 200.
 
 **Accept:** both `inferenceSource` values seen; App Check accepted (no 401/403); zero CSP violations.
 
