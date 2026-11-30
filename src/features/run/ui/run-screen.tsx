@@ -1,5 +1,5 @@
 import type { Change, Finding, Requirement, Run, RunSummary, ViewportId } from '@kernel';
-import { type FC, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type FC, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { EvidenceImage } from './comparison-view';
 import { EngineTrace } from './engine-trace';
 import { FindingDetail } from './finding-detail';
@@ -136,6 +136,7 @@ export const RunScreen: FC<RunScreenProps> = (p) => {
   const [sel, setSel] = useState<string | undefined>(p.selectedId);
   const [announce, setAnnounce] = useState('');
   const [menu, setMenu] = useState(false);
+  const fixReasonId = useId();
   const [sheet, setSheet] = useState<'prompt' | 'export' | null>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const menuWrap = useRef<HTMLDivElement>(null);
@@ -319,11 +320,17 @@ export const RunScreen: FC<RunScreenProps> = (p) => {
               type="button"
               className="btn btn-primary"
               disabled={findings.length === 0}
+              {...(findings.length === 0 && { 'aria-describedby': fixReasonId })}
               onClick={p.onCopyFixPrompt}
             >
               <Icon name="copy" small />
               Copy fix prompt
             </button>
+            {findings.length === 0 && (
+              <p className="small muted" id={fixReasonId}>
+                Nothing to fix.
+              </p>
+            )}
           </div>
         )}
       </div>
