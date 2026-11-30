@@ -36,6 +36,26 @@ function union(rs: Rect[]): Rect | undefined {
   return roundRect({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 }
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const NEAR_TEXT = 0.9;
+/** 1 for identical strings, falling with the edit distance relative to the longer one. */
+function similarity(a: string, b: string): number {
+  if (a === b) return 1;
+  const longest = Math.max(a.length, b.length);
+  if (longest === 0 || longest > 400) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        (prev[j] as number) + 1,
+        (row[j - 1] as number) + 1,
+        (prev[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = row;
+  }
+  return 1 - (prev[b.length] as number) / longest;
+}
 const signedPct = (p: number) => `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(1)}%`;
 const short = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -348,6 +368,19 @@ const text: Handler<'text'> = async (req, v) => {
       : region && { captureCrop: roundRect(region) }),
   };
   if (hit) return done({ status: 'pass', confidence: 'high', facts });
+  // A small model misreads a letter or a space now and then; a page that says nearly the same words is not a defect.
+  const near = found.find((e) => similarity(wanted, norm(e.text ?? e.name ?? '')) >= NEAR_TEXT);
+  if (near) {
+    return done({
+      status: 'needs-review',
+      unconfirmed: true,
+      confidence: 'low',
+      severity: 'minor',
+      statement: `${req.statement}: the page says "${short(near.text ?? near.name ?? '', 60)}", nearly identical to the expected "${short(req.check.expected, 60)}"; the expected text may have been misread from the design, so confirm it by eye.`,
+      fix: `Compare the wording with the design and correct whichever differs.`,
+      facts: { ...facts, captureCrop: roundRect(near.box), selector: near.selector },
+    });
+  }
   const seen = shown ? `found "${short(shown.text ?? shown.name ?? '', 60)}"` : 'no matching element';
   return done({
     status: 'fail',

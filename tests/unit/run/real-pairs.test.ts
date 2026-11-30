@@ -203,3 +203,43 @@ describe('pair B (signup form): deviations the contract can express', () => {
     expect(r.status).toBe('needs-review');
   });
 });
+
+describe('text read from the design by a small model', () => {
+  const textReq = (expected: string): Requirement =>
+    requirement({
+      id: 'R-02',
+      category: 'content',
+      statement: 'The subtext under the main heading is shown',
+      check: { kind: 'text', match: { text: 'Turn every' }, expected },
+      region: snapped({ x: 400, y: 273, w: 640, h: 27 }),
+    });
+
+  it('a one-character misread of the design text is Needs review, not an invented Fail', async () => {
+    const r = done(
+      await runHandler(
+        textReq('Turn every mockup into acheckable contract and keep your pages faithful.'),
+        await ctx('a'),
+      ),
+    );
+    expect(r.status).toBe('needs-review');
+    expect(r.statement).toMatch(/nearly identical/);
+  });
+
+  it('text that really differs is still a Fail with what the page says', async () => {
+    const r = done(
+      await runHandler(textReq('Join thousands of teams shipping faithful pages every single day.'), await ctx('a')),
+    );
+    expect(r.status).toBe('fail');
+    expect(r.statement).toMatch(/Turn every mockup/);
+  });
+
+  it('the exact text passes', async () => {
+    const r = done(
+      await runHandler(
+        textReq('Turn every mockup into a checkable contract and keep your pages faithful.'),
+        await ctx('a'),
+      ),
+    );
+    expect(r.status).toBe('pass');
+  });
+});
