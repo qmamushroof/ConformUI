@@ -329,15 +329,22 @@ export function createRunService(d: RunDeps): RunService {
         trace.push(step);
         on({ kind: 'stage', step });
       };
-      // The deterministic stages run again only to find the Judged items; their results are discarded.
-      const ev = await evaluate(contract, vps, runId, () => undefined, undefined, false);
+      // The deterministic stages run again to find the Judged items and the derived comparisons (SPEC-RUN-14);
+      // other deterministic results are kept as stored.
+      const ev = await evaluate(contract, vps, runId, () => undefined);
       const judged = await judgeStage({ d, ctx, isSample: false, runId, on, emit }, ev.items);
       const replaced = new Map(judged.results);
-      const results = stored.results.map((r): RequirementResult => {
+      const kept = stored.results.filter((r) => !r.requirementId.includes('+'));
+      const fresh = ev.order.flatMap((k) => {
+        const r = ev.results.get(k);
+        return r && r.requirementId.includes('+') ? [r] : [];
+      });
+      const results = kept.map((r): RequirementResult => {
         const next = replaced.get(keyOf({ id: r.requirementId, viewport: r.viewport }));
         // A live attempt that gave no answer keeps what the Run already has.
         return next && next.status !== 'not-checked' ? next : r;
       });
+      results.push(...fresh);
       const run: Run = { ...stored, results, trace, precomputed: results.some((r) => r.origin === 'precomputed') };
       const baseline = stored.baselineRunId ? await d.store.getRun(stored.baselineRunId) : undefined;
       const { changes: _old, ...rest } = run;

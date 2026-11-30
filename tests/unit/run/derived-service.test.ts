@@ -4,7 +4,7 @@ import type { DomSnapshot, Project, Requirement } from '@kernel';
 import { inlineMeasureClient } from '@measure';
 import { describe, expect, it } from 'vitest';
 import { imageRef, requirement, thresholds } from '../../helpers/samples';
-import { world } from './harness';
+import { consent, world } from './harness';
 
 // SPEC-RUN-14 through the Run service: derived results join the Run, show as Findings and resolve on Re-verify.
 
@@ -15,14 +15,22 @@ const snap = (name: string) => JSON.parse(readFileSync(file(name), 'utf8')) as D
 const reqs = (): Requirement[] => {
   const faithful = snap('faithful-snapshot.json');
   const rect = (text: string) => {
-    const b = faithful.elements.find((e) => e.text === text)?.box ?? { x: 0, y: 0, w: 0, h: 0 };
+    const b = faithful.elements.find((e) => e.text === text)?.box ?? {
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+    };
     return { rect: b, source: 'user' as const };
   };
   return [
     requirement({
       id: 'R-01',
       category: 'presence',
-      check: { kind: 'presence', match: { tag: 'button', text: 'Create account' } },
+      check: {
+        kind: 'presence',
+        match: { tag: 'button', text: 'Create account' },
+      },
       region: rect('Create account'),
       primary: true,
     }),
@@ -53,7 +61,12 @@ async function setup(page: 'impl' | 'faithful', withDom = true) {
   const captureId = await w.blobs.put(bytes(`${page}.png`));
   await w.store.put({
     ...project,
-    designs: [{ ...(project.designs[0] as Project['designs'][0]), image: { ...image('d'), blobId: designId } }],
+    designs: [
+      {
+        ...(project.designs[0] as Project['designs'][0]),
+        image: { ...image('d'), blobId: designId },
+      },
+    ],
     captures: [
       {
         ...(project.captures[0] as Project['captures'][0]),
@@ -106,7 +119,10 @@ describe('derived checks in a Run', () => {
       captures: [
         {
           ...(project.captures[0] as Project['captures'][0]),
-          image: { ...(project.captures[0] as Project['captures'][0]).image, blobId: captureId },
+          image: {
+            ...(project.captures[0] as Project['captures'][0]).image,
+            blobId: captureId,
+          },
           dom: snap('faithful-snapshot.json'),
         },
       ],
@@ -115,5 +131,63 @@ describe('derived checks in a Run', () => {
     expect(second.changes?.['R-01+width:desktop']).toBe('resolved');
     expect(w.service.summary(second).line).toMatch(/resolved/);
     expect(w.service.findings(second).filter((f) => f.requirementId.includes('+'))).toEqual([]);
+  });
+  describe('Re-judge', () => {
+    const rj = (w: Awaited<ReturnType<typeof setup>>, id: string) =>
+      w.service.rejudge(
+        id,
+        {
+          settings: w.ctxFor().settings,
+          status: w.ctxFor().status,
+          projectConsent: consent(),
+        },
+        w.on,
+      );
+
+    it('restores derived results missing from the stored Run', async () => {
+      const w = await setup('impl');
+      const first = await w.service.start('project-1', w.ctxFor(), w.on);
+      const ids = derived(first).map((r) => r.requirementId);
+      expect(ids.length).toBeGreaterThan(0);
+      await w.store.putRun({
+        ...first,
+        results: first.results.filter((r) => !r.requirementId.includes('+')),
+      });
+      const again = await rj(w, first.id);
+      expect(
+        derived(again)
+          .map((r) => r.requirementId)
+          .sort(),
+      ).toEqual([...ids].sort());
+    });
+
+    it('does not duplicate derived results already present', async () => {
+      const w = await setup('impl');
+      const first = await w.service.start('project-1', w.ctxFor(), w.on);
+      const again = await rj(w, first.id);
+      const ids = derived(again).map((r) => r.requirementId);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect([...ids].sort()).toEqual(
+        derived(first)
+          .map((r) => r.requirementId)
+          .sort(),
+      );
+    });
+
+    it('recomputes against the current snapshot: a stale derived Fail is dropped', async () => {
+      const w = await setup('faithful');
+      const first = await w.service.start('project-1', w.ctxFor(), w.on);
+      const stale = {
+        ...(first.results[0] as object),
+        requirementId: 'R-01+width',
+        status: 'fail',
+      };
+      await w.store.putRun({
+        ...first,
+        results: [...first.results, stale as never],
+      });
+      const again = await rj(w, first.id);
+      expect(derived(again).filter((r) => (r as { status?: string }).status === 'fail')).toEqual([]);
+    });
   });
 });

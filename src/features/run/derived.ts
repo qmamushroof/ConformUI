@@ -455,6 +455,14 @@ export async function deriveChecks(reqs: Requirement[], v: ViewportCtx, runId: s
     }
   }
 
+  // Text ink bounds cover every line (ragged ends included); they give a trustworthy right edge only when the words
+  // wrapped the same way, i.e. the ink is the same size in both images.
+  const sameInk = (a: Anchor) => {
+    if (a.implSource !== 'capture-image' || !a.design || !a.impl) return false;
+    const near = (x: number, y: number) => Math.abs(x - y) <= Math.max(SLACK_PX, 0.06 * Math.max(x, y));
+    return near(a.design.w, a.impl.w) && near(a.design.h, a.impl.h);
+  };
+
   // ---- padding of a filled container against its content ---------------------------------------------------------
   for (const c of anchors.values()) {
     if (!c.own || !c.hasChildren) continue;
@@ -494,7 +502,7 @@ export async function deriveChecks(reqs: Requirement[], v: ViewportCtx, runId: s
       const nearest = kids.reduce((p, q) =>
         sd.best(sd.pick(p.design as Rect), sd.pick(q.design as Rect)) === sd.pick(p.design as Rect) ? p : q,
       );
-      if (sd.side === 'right' && !nearest.boxLike) continue;
+      if (sd.side === 'right' && !nearest.boxLike && !sameInk(nearest)) continue;
       const dEdge = sd.pick(nearest.design as Rect);
       const iEdge = sd.pick(nearest.impl as Rect);
       const dPad = Math.round((dEdge - sd.edgeD) * sd.dir);
