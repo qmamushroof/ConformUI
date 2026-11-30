@@ -5,7 +5,6 @@ import type { NoticeCopy } from '@projects';
 
 const IMAGE_LIMITS = 'Use PNG, JPEG or WebP up to 20 MB and 8192 px per side.';
 const IMAGE_HINT = 'Nothing else changed. For a long page, export the first screen or crop it into parts.';
-const CLOUD_LIMIT = 'Cloud limit reached. Your results are kept; try again later.';
 const CLOUD_UNREACHABLE = "Couldn't reach the cloud model. Nothing was lost.";
 
 /** Non-error states and shell screens that share the `StateNotice` shape (SPEC-UI-05, SPEC-APP-03, SPEC-APP-06). */
@@ -195,8 +194,18 @@ export const stateCopy: Record<ErrorCode | NoticeReason, NoticeCopy> = {
     title: 'Cloud analysis is paused.',
     detail: 'Measured and Visual checks still run on this device.',
   },
-  QUOTA_EXCEEDED: { tone: 'danger', title: CLOUD_LIMIT },
-  DAILY_CAP: { tone: 'danger', title: CLOUD_LIMIT },
+  // The cloud service's own limit (HTTP 429) and the app's daily Deep Analysis cap are different limits: each says which.
+  QUOTA_EXCEEDED: {
+    tone: 'danger',
+    title: 'The cloud model is at its limit right now. Your results are kept.',
+    detail: 'Wait a few minutes and try again. This try was not counted.',
+    action: 'Try again',
+  },
+  DAILY_CAP: {
+    tone: 'danger',
+    title: 'Daily Deep Analysis limit reached. Your results are kept.',
+    detail: 'It resets tomorrow. Measured and Visual checks keep running.',
+  },
   APPCHECK_FAILED: {
     tone: 'danger',
     title: "Couldn't verify this app with the cloud service. Nothing was lost.",

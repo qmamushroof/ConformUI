@@ -206,7 +206,7 @@ const ProjectRoute: FC = () => {
               </div>
             </div>
             {needsContract ? (
-              <Link className="btn btn-primary" to={`/p/${p.id}/contract`}>
+              <Link className="btn btn-primary" to={`/p/${p.id}/contract`} state={{ autoExtract: true }}>
                 <Glyph d={ICONS.file} small />
                 Extract contract
               </Link>

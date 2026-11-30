@@ -33,8 +33,14 @@ describe('SPEC-UI-05: copy keyed by ErrorCode and reason', () => {
     expect(stateCopy.OFFLINE.title).toBe(
       "You're offline. Measured and Visual checks still run; AI checks and Deep Analysis wait for a connection.",
     );
-    expect(stateCopy.QUOTA_EXCEEDED.title).toBe('Cloud limit reached. Your results are kept; try again later.');
-    expect(stateCopy.DAILY_CAP.title).toBe(stateCopy.QUOTA_EXCEEDED.title);
+    // The two limits say which one it is: the cloud service's own limit (HTTP 429) versus the app's daily Deep Analysis cap.
+    expect(stateCopy.QUOTA_EXCEEDED.title).toBe('The cloud model is at its limit right now. Your results are kept.');
+    expect(stateCopy.QUOTA_EXCEEDED.detail).toBe('Wait a few minutes and try again. This try was not counted.');
+    expect(stateCopy.QUOTA_EXCEEDED.action).toBe('Try again');
+    expect(stateCopy.DAILY_CAP.title).toBe('Daily Deep Analysis limit reached. Your results are kept.');
+    expect(stateCopy.DAILY_CAP.detail).toBe('It resets tomorrow. Measured and Visual checks keep running.');
+    expect(stateCopy.DAILY_CAP.title).not.toBe(stateCopy.QUOTA_EXCEEDED.title);
+    expect(stateCopy.APPCHECK_FAILED.title).not.toBe(stateCopy.QUOTA_EXCEEDED.title);
     expect(stateCopy.AI_BAD_OUTPUT.title).toBe("Needs review: the model's answer could not be read.");
     expect(stateCopy.AI_FAILED.title).toBe("Couldn't reach the cloud model. Nothing was lost.");
     // An App Check refusal is not a network problem: it says so and offers a reload.

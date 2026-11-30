@@ -68,7 +68,6 @@ for (const [thrown, shown] of EXTRACT_COPY) {
     await page.locator('#captures input[type=file]').first().setInputFiles(DESIGN);
     await expect(page.getByText('Desktop design', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Extract contract' }).click();
-    await page.getByRole('button', { name: 'Extract contract' }).click();
     // An extraction that failed ran on the device or sent nothing: it never says the cloud was unreachable.
     const copy = shown === 'AI_FAILED' ? uiCopy.flows.extract.failed : stateCopy[shown];
     const notice = page.getByRole('alert').filter({ hasText: copy.title });

@@ -60,8 +60,7 @@ test('a new (non-sample) project works end to end: extract, accept all, captures
   await expect(page.getByText('Desktop design', { exact: true })).toBeVisible();
 
   // Extract (fake) -> the contract is active for a non-sample project.
-  await page.getByRole('link', { name: 'Extract contract' }).click();
-  await page.getByRole('button', { name: 'Extract contract' }).click();
+  await page.getByRole('link', { name: 'Extract contract' }).click(); // starts the extraction: no second press
   await expect(page.getByRole('heading', { level: 1, name: /^Contract v1/ })).toBeVisible(BIG);
   await expect(page.getByText('The Start free action is present').first()).toBeAttached();
 

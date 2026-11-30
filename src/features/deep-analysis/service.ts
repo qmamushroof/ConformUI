@@ -316,8 +316,8 @@ export function createDeepService(d: DeepDeps): DeepService {
         if (ok.success) parsed = ok.data;
       }
     } catch (e) {
-      // SPEC-DEEP-04: a request that outlived its wait gave no answer, so it is not one of the day's uses.
-      if (e instanceof CuiError && e.code === 'AI_TIMEOUT') await refund();
+      // SPEC-DEEP-04: a request that outlived its wait, or that the cloud service refused for its own rate limit, gave no answer: not one of the day's uses.
+      if (e instanceof CuiError && (e.code === 'AI_TIMEOUT' || e.code === 'QUOTA_EXCEEDED')) await refund();
       // Nothing left the device (App Check refused the call, or the connection was gone): the use is given back and the
       // privacy counter is put back as it was.
       if (e instanceof CuiError && NOTHING_SENT.has(e.code)) {

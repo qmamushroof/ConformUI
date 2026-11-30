@@ -5,7 +5,7 @@ import type { ConsentToken, Contract, Project, TraceStep, ViewportId } from '@ke
 import { ProjectHead } from '@projects';
 import { EngineBadge } from '@settings';
 import { type FC, useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { copy } from '../copy';
 import { useConsentPrompt } from '../flows/consent';
 import { type FallbackWhy, precomputedNote, whyFromBlocked, whyFromError } from '../flows/extract-reason';
@@ -65,6 +65,7 @@ const ContractRoute: FC = () => {
   const sv = useServices();
   const { projects, contract, store, blobs, settingsStore, ai, sample } = sv;
   const navigate = useNavigate();
+  const location = useLocation();
   const { useAiContract: adoptAi } = contract;
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [extractError, setExtractError] = useState<ErrorView>();
@@ -166,6 +167,19 @@ const ContractRoute: FC = () => {
       refresh();
     }
   };
+
+  // "Extract contract" on the project page arrives with `autoExtract`: start once the design is loaded, then clear the
+  // flag so a reload or Back does not start it again.
+  const autoExtract = (location.state as { autoExtract?: boolean } | null)?.autoExtract === true;
+  const autoStarted = useRef(false);
+  const ready = load.kind === 'ready' ? load.data : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per arrival; `extract` is recreated every render.
+  useEffect(() => {
+    if (!autoExtract || !ready || autoStarted.current) return;
+    autoStarted.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    if (ready.project.designs.length > 0 && !ready.contract && !ready.pending) void extract();
+  }, [autoExtract, ready]);
 
   if (load.kind === 'loading') return <main id="main" tabIndex={-1} className="page" aria-busy="true" />;
   if (load.kind === 'missing') return <NotFound />;
