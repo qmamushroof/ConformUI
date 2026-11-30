@@ -765,3 +765,135 @@ describe('SPEC-AI-14 first cloud call: App Check token and one transport retry',
 function sdkErrFor(status: number) {
   return new AIError('fetch-error' as never, 'raw sdk text', { status } as never);
 }
+
+describe('SPEC-AI-15 Deep Analysis resilience: one retry, then the fast cloud model', () => {
+  const deepReq = () => req({ task: 'deep-analysis', mode: 'ONLY_IN_CLOUD', consent: deep });
+  const DEEP_OK = { items: [] };
+  const sdkErr = (status: number, text = 'raw sdk text') =>
+    new AIError('fetch-error' as never, text, { status } as never);
+  let pause: ReturnType<typeof vi.fn>;
+  let byModel: Record<string, ReturnType<typeof vi.fn>>;
+  const r = () =>
+    createRunner({
+      app,
+      config,
+      clock,
+      status: async () => status,
+      online: () => online,
+      appCheckToken: (async () => {}) as never,
+      pause: pause as never,
+    });
+  const deepName = () => DEFAULT_RUNTIME_VALUES.deep_model;
+  const fastName = () => DEFAULT_RUNTIME_VALUES.cloud_first_pass_model;
+  const ok = () => vi.fn().mockResolvedValue(reply(JSON.stringify(DEEP_OK)));
+
+  beforeEach(() => {
+    pause = vi.fn().mockResolvedValue(undefined);
+    byModel = { [deepName()]: ok(), [fastName()]: ok() };
+    sdk.getGenerativeModel.mockReset().mockImplementation((_ai: unknown, p: { inCloudParams: { model: string } }) => ({
+      generateContent: byModel[p.inCloudParams.model],
+    }));
+  });
+
+  it.each([
+    ['HTTP 500', () => sdkErr(500)],
+    ['HTTP 503', () => sdkErr(503)],
+    ['HTTP 429', () => sdkErr(429)],
+    ['high demand text', () => sdkErr(500, 'The model is experiencing high demand')],
+    ['overloaded text', () => new AIError('error' as never, 'The model is overloaded')],
+    ['UNAVAILABLE text', () => new AIError('error' as never, 'status UNAVAILABLE')],
+  ])('%s: retried once on the deep model after a pause, then answered by it', async (_n, make) => {
+    byModel[deepName()] = vi
+      .fn()
+      .mockRejectedValueOnce(make())
+      .mockResolvedValue(reply(JSON.stringify(DEEP_OK)));
+    const out = await r().run(deepReq());
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(2);
+    expect(byModel[fastName()]).not.toHaveBeenCalled();
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(out.model).toBe(deepName());
+  });
+
+  it('two transient failures fall back once to the fast cloud model, and the result names that model', async () => {
+    byModel[deepName()] = vi.fn().mockRejectedValue(sdkErr(503));
+    const out = await r().run(deepReq());
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(2);
+    expect(byModel[fastName()]).toHaveBeenCalledTimes(1);
+    expect(out.model).toBe(fastName());
+    expect(out.engine).toBe('cloud');
+    expect(out.json).toEqual(DEEP_OK);
+  });
+
+  it('a timeout on the deep model falls back to the fast model without re-waiting on the deep model', async () => {
+    vi.useFakeTimers();
+    byModel[deepName()] = vi.fn(() => new Promise(() => {}));
+    const p = r().run(deepReq());
+    await vi.advanceTimersByTimeAsync(DEFAULT_RUNTIME_VALUES.cloud_timeout_s * 1000 + 1);
+    const out = await p;
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(1);
+    expect(out.model).toBe(fastName());
+  });
+
+  it('the fast model failing too surfaces the mapped error (503 -> AI_FAILED, 429 -> QUOTA_EXCEEDED)', async () => {
+    byModel[deepName()] = vi.fn().mockRejectedValue(sdkErr(503));
+    byModel[fastName()] = vi.fn().mockRejectedValue(sdkErr(503));
+    expect(await code(r().run(deepReq()))).toBe('AI_FAILED');
+    expect(byModel[fastName()]).toHaveBeenCalledTimes(1);
+    byModel[deepName()] = vi.fn().mockRejectedValue(sdkErr(429));
+    byModel[fastName()] = vi.fn().mockRejectedValue(sdkErr(429));
+    expect(await code(r().run(deepReq()))).toBe('QUOTA_EXCEEDED');
+  });
+
+  it.each([
+    ['HTTP 400', () => sdkErr(400)],
+    ['api-not-enabled', () => new AIError('api-not-enabled' as never, 'x', { status: 403 } as never)],
+  ])('%s is never retried and never falls back', async (_n, make) => {
+    byModel[deepName()] = vi.fn().mockRejectedValue(make());
+    await expect(r().run(deepReq())).rejects.toBeInstanceOf(CuiError);
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(1);
+    expect(byModel[fastName()]).not.toHaveBeenCalled();
+  });
+
+  it('App Check 403 takes only the SPEC-AI-14 token refresh and never falls back to the fast model', async () => {
+    byModel[deepName()] = vi.fn().mockRejectedValue(sdkErr(403));
+    expect(await code(r().run(deepReq()))).toBe('APPCHECK_FAILED');
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(2);
+    expect(byModel[fastName()]).not.toHaveBeenCalled();
+  });
+
+  it('a blocked answer is never retried and never falls back', async () => {
+    byModel[deepName()] = vi.fn().mockResolvedValue(reply('{}', { candidates: [{ finishReason: 'SAFETY' }] }));
+    expect(await code(r().run(deepReq()))).toBe('AI_BLOCKED');
+    expect(byModel[fastName()]).not.toHaveBeenCalled();
+  });
+
+  it('no fallback when deep_model equals the fast model: the retry is the last try', async () => {
+    values = { ...values, deep_model: fastName() };
+    byModel[fastName()] = vi.fn().mockRejectedValue(sdkErr(503));
+    expect(await code(r().run(deepReq()))).toBe('AI_FAILED');
+    expect(byModel[fastName()]).toHaveBeenCalledTimes(2);
+  });
+
+  it('no retry or fallback once the caller cancelled or the connection is gone', async () => {
+    const ctl = new AbortController();
+    byModel[deepName()] = vi.fn().mockImplementation(async () => {
+      ctl.abort();
+      throw sdkErr(503);
+    });
+    await expect(r().run(deepReq(), ctl.signal)).rejects.toBeInstanceOf(CuiError);
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(1);
+    expect(byModel[fastName()]).not.toHaveBeenCalled();
+    byModel[deepName()] = vi.fn().mockImplementation(async () => {
+      online = false;
+      throw sdkErr(503);
+    });
+    await expect(r().run(deepReq())).rejects.toBeInstanceOf(CuiError);
+    expect(byModel[deepName()]).toHaveBeenCalledTimes(1);
+  });
+
+  it('other tasks keep a single call on a 503 (no retry, no fallback)', async () => {
+    byModel[fastName()] = vi.fn().mockRejectedValue(sdkErr(503));
+    expect(await code(r().run(req({ mode: 'ONLY_IN_CLOUD' })))).toBe('AI_FAILED');
+    expect(byModel[fastName()]).toHaveBeenCalledTimes(1);
+  });
+});

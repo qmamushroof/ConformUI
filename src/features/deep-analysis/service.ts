@@ -330,7 +330,11 @@ export function createDeepService(d: DeepDeps): DeepService {
     if (!parsed) throw new CuiError('AI_BAD_OUTPUT');
 
     const merged = merge(stored, parsed, new Set(p.targets));
-    if (merged.tripped > 0) step.note = `numberGuardTripped: ${merged.tripped}`;
+    const notes: string[] = [];
+    // SPEC-DEEP-09: the engine fell back to another cloud model; the Trace says which one answered.
+    if (step.model !== values.deep_model) notes.push(`fallback: answered by ${step.model}, not ${values.deep_model}`);
+    if (merged.tripped > 0) notes.push(`numberGuardTripped: ${merged.tripped}`);
+    if (notes.length > 0) step.note = notes.join('; ');
     const saved: Run = { ...merged.run, trace: [...stored.trace, step] };
     await d.store.putRun(saved);
     on(step);

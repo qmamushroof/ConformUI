@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   type AiImage,
+  type AiRequest,
   type ConsentToken,
   CuiError,
   DEFAULT_RUNTIME_VALUES,
@@ -551,6 +552,35 @@ describe('run (SPEC-DEEP-05, SPEC-DEEP-06, SPEC-DEEP-07, SPEC-DEEP-08)', () => {
     expect(guarded?.finding?.refinedBy).toBeDefined();
     expect(out.results.find((x) => x.requirementId === 'R-03')?.finding?.suggestedFix).toBe('Make it 220 px wide.');
     expect(out.trace.at(-1)?.note).toMatch(/numberGuardTripped: [1-9]/);
+  });
+
+  it('SPEC-DEEP-09: a fallback answer names the model that answered and says so in the Trace note', async () => {
+    const r = await seed();
+    const fast = DEFAULT_RUNTIME_VALUES.cloud_first_pass_model;
+    const viaFallback = Object.assign(Object.create(ai), {
+      run: async (q: AiRequest, sig?: AbortSignal) => ({ ...(await ai.run(q, sig)), model: fast }),
+    });
+    const svc = createDeepService({
+      ai: viaFallback,
+      config,
+      store,
+      blobs,
+      codec: codec(),
+      settings: settingsStore,
+      clock: fixedClock(),
+    });
+    const out = await svc.run(await svc.preview(r), consent(), noop);
+    const step = out.trace.at(-1);
+    expect(step?.model).toBe(fast);
+    expect(step?.note).toContain(fast);
+    expect(step?.note).toContain(values.deep_model);
+  });
+
+  it('SPEC-DEEP-09: the deep model answering leaves no fallback note', async () => {
+    const r = await seed();
+    const out = await service.run(await service.preview(r), consent(), noop);
+    expect(out.trace.at(-1)?.model).toBe(values.deep_model);
+    expect(out.trace.at(-1)?.note ?? '').not.toContain('fallback');
   });
 
   it('SPEC-DEEP-06: an Inferred finding stays minor and keeps its measurements', async () => {

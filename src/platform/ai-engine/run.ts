@@ -8,6 +8,7 @@ import { outputSchemaFor } from './schema-for';
 // SPEC-AI-02, SPEC-AI-06, SPEC-AI-08..11: guards, one validated retry, timeouts and the error map around one request.
 // The on-device wait is `on_device_timeout_s` (default 180 s): Gemma 4 with an image took 46 s on a Medium-class device.
 // The cloud wait is `cloud_timeout_s` (default 120 s): a 239 KB Deep Analysis request was still unanswered at 59 s.
+// SPEC-AI-15: Deep Analysis retries one transient cloud error, then falls back once to the first-pass cloud model.
 
 const RETRY_SUFFIX = '\nReturn only valid JSON matching the schema.';
 const BLOCKING_FINISH = new Set(['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'RECITATION']);
@@ -53,6 +54,15 @@ function isAppCheckFailure(e: unknown): boolean {
 function isNetworkFailure(e: unknown): boolean {
   if (e instanceof TypeError) return true;
   return e instanceof AIError && e.code === 'fetch-error' && e.customErrorData?.status === undefined;
+}
+
+/** SPEC-AI-15: an overloaded or rate-limited cloud answer that a second try may clear (HTTP 429/500/503, "high demand"). */
+function isTransientCloud(e: unknown): boolean {
+  if (!(e instanceof AIError)) return false;
+  const status = e.customErrorData?.status;
+  if (status === 429 || status === 500 || status === 503) return true;
+  const text = `${e.message} ${e.customErrorData?.statusText ?? ''}`;
+  return /high demand|overloaded|unavailable/i.test(text);
 }
 
 export function createRunner(d: RunnerDeps) {
@@ -209,52 +219,89 @@ export function createRunner(d: RunnerDeps) {
     return checked.data;
   }
 
-  async function run(req: AiRequest, signal?: AbortSignal): Promise<AiResponse> {
-    if (signal?.aborted) throw new CuiError('AI_FAILED', 'The AI request was cancelled');
+  /** One model, up to two answers (the second is the SPEC-AI-06 re-ask for bad output). */
+  async function answer(
+    req: AiRequest,
+    signal: AbortSignal | undefined,
+    deviceUsable: boolean,
+    cloudModel?: string,
+  ): Promise<AiResponse> {
     const hasImages = req.images.length > 0;
-    const deviceUsable = await guardPreCall(req, hasImages);
-
     const started = d.clock.now();
+    const spec = { ...specOf(req, hasImages), ...(cloudModel && { cloudModel }) };
+    const { model, modelName } = factory.get(spec);
+    // PREFER_ON_DEVICE may be answered by the device, so it waits as long as the device needs when the device is usable.
+    const onDevice = req.mode === 'ONLY_ON_DEVICE' || (req.mode === 'PREFER_ON_DEVICE' && deviceUsable);
+    const values = d.config.get();
+    const timeoutMs = (onDevice ? values.on_device_timeout_s : values.cloud_timeout_s) * 1000;
+    const images = req.images.map((i) => ({ type: 'inlineData', inlineData: { mimeType: i.mime, data: i.base64 } }));
+    let payloadBytes = 0;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const user = attempt === 0 ? req.user : req.user + RETRY_SUFFIX;
+      const content = [{ type: 'text', text: user }, ...images];
+      try {
+        const response = await send(model as never, content, timeoutMs, signal, onDevice, req.mode);
+        // Bytes are counted once an answer came back: a call that failed before or at the proxy sent nothing usable.
+        payloadBytes += bytesSentFor('cloud', { system: req.system, user, images: req.images });
+        // SPEC-AI-04, SPEC-AI-02 (b): throws AI_FAILED for a missing source or an ONLY_ON_DEVICE cloud result.
+        const engine = engineFromSource(response.inferenceSource, req.mode);
+        if (req.mode === 'ONLY_ON_DEVICE' && engine !== 'on-device') throw new CuiError('AI_FAILED');
+        const json = readJson(req.task, response);
+        return {
+          json,
+          engine,
+          model: engine === 'on-device' ? ON_DEVICE_MODEL_NAME : modelName,
+          durationMs: d.clock.now() - started,
+          bytesSent: engine === 'cloud' ? payloadBytes : 0,
+          requestedMode: req.mode,
+        };
+      } catch (e) {
+        const retryable = e instanceof BadOutput || (e instanceof AIError && e.code === 'parse-failed');
+        if (!retryable || signal?.aborted) throw e;
+        if (attempt === 1) throw new CuiError('AI_BAD_OUTPUT', undefined, { cause: e });
+      }
+    }
+    throw new CuiError('AI_BAD_OUTPUT');
+  }
+
+  /** Whether a failed Deep Analysis call may move on to another try: a transient cloud error or a timeout. */
+  function mayContinue(e: unknown, signal: AbortSignal | undefined): boolean {
+    if (signal?.aborted || !isOnline()) return false;
+    return (e instanceof CuiError && e.code === 'AI_TIMEOUT') || (!(e instanceof CuiError) && isTransientCloud(e));
+  }
+
+  /**
+   * SPEC-AI-15: Deep Analysis on the cloud. A transient error is retried once on the deep model after a short pause; a
+   * second failure, or a timeout, falls back once to the first-pass cloud model so the user still gets a refined result.
+   */
+  async function answerDeep(req: AiRequest, signal: AbortSignal | undefined, deviceUsable: boolean) {
     try {
-      const { model } = factory.get({
-        mode: req.mode,
-        task: req.task,
-        system: req.system,
-        promptVersion: req.promptVersion,
-        hasImages,
-      });
-      // PREFER_ON_DEVICE may be answered by the device, so it waits as long as the device needs when the device is usable.
-      const onDevice = req.mode === 'ONLY_ON_DEVICE' || (req.mode === 'PREFER_ON_DEVICE' && deviceUsable);
-      const values = d.config.get();
-      const timeoutMs = (onDevice ? values.on_device_timeout_s : values.cloud_timeout_s) * 1000;
-      const images = req.images.map((i) => ({ type: 'inlineData', inlineData: { mimeType: i.mime, data: i.base64 } }));
-      let payloadBytes = 0;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const user = attempt === 0 ? req.user : req.user + RETRY_SUFFIX;
-        const content = [{ type: 'text', text: user }, ...images];
+      return await answer(req, signal, deviceUsable);
+    } catch (first) {
+      if (!mayContinue(first, signal)) throw first;
+      let last = first;
+      if (!(first instanceof CuiError)) {
+        await pause();
         try {
-          const response = await send(model as never, content, timeoutMs, signal, onDevice, req.mode);
-          // Bytes are counted once an answer came back: a call that failed before or at the proxy sent nothing usable.
-          payloadBytes += bytesSentFor('cloud', { system: req.system, user, images: req.images });
-          // SPEC-AI-04, SPEC-AI-02 (b): throws AI_FAILED for a missing source or an ONLY_ON_DEVICE cloud result.
-          const engine = engineFromSource(response.inferenceSource, req.mode);
-          if (req.mode === 'ONLY_ON_DEVICE' && engine !== 'on-device') throw new CuiError('AI_FAILED');
-          const json = readJson(req.task, response);
-          return {
-            json,
-            engine,
-            model: engine === 'on-device' ? ON_DEVICE_MODEL_NAME : factory.get(specOf(req, hasImages)).modelName,
-            durationMs: d.clock.now() - started,
-            bytesSent: engine === 'cloud' ? payloadBytes : 0,
-            requestedMode: req.mode,
-          };
-        } catch (e) {
-          const retryable = e instanceof BadOutput || (e instanceof AIError && e.code === 'parse-failed');
-          if (!retryable || signal?.aborted) throw e;
-          if (attempt === 1) throw new CuiError('AI_BAD_OUTPUT', undefined, { cause: e });
+          return await answer(req, signal, deviceUsable);
+        } catch (second) {
+          if (!mayContinue(second, signal)) throw second;
+          last = second;
         }
       }
-      throw new CuiError('AI_BAD_OUTPUT');
+      const v = d.config.get();
+      if (v.cloud_first_pass_model === v.deep_model) throw last;
+      return await answer(req, signal, deviceUsable, v.cloud_first_pass_model);
+    }
+  }
+
+  async function run(req: AiRequest, signal?: AbortSignal): Promise<AiResponse> {
+    if (signal?.aborted) throw new CuiError('AI_FAILED', 'The AI request was cancelled');
+    const deviceUsable = await guardPreCall(req, req.images.length > 0);
+    try {
+      return req.task === 'deep-analysis' && req.mode === 'ONLY_IN_CLOUD'
+        ? await answerDeep(req, signal, deviceUsable)
+        : await answer(req, signal, deviceUsable);
     } catch (e) {
       if (isAbortLike(e)) throw new CuiError('AI_FAILED', undefined, { cause: e });
       throw mapError(e, req.mode);
