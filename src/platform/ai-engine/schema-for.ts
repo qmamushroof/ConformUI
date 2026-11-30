@@ -1,5 +1,11 @@
 import type { AiTask } from '@kernel';
-import { DeepOutputSchema, ExtractOutputSchema, GroundOutputSchema, InferOutputSchema, JudgeOutputSchema } from '@kernel';
+import {
+  DeepOutputSchema,
+  ExtractOutputSchema,
+  GroundOutputSchema,
+  InferOutputSchema,
+  JudgeOutputSchema,
+} from '@kernel';
 import { Schema } from 'firebase/ai';
 
 // SPEC-AI-05: one mapper. zod -> JSON Schema (draft-7, output side) -> normalised once -> device schema as is,

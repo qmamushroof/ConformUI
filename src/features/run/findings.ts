@@ -4,6 +4,7 @@ import type {
   Evidence,
   Finding,
   Origin,
+  Rect,
   Requirement,
   RequirementResult,
   Run,
@@ -11,6 +12,7 @@ import type {
   Status,
   ViewportId,
 } from '@kernel';
+import { iou } from '@kernel';
 import type { ResultOutcome } from './types';
 
 // Severity, confidence, status, Findings and sort (SPEC-RUN-05..08, PRD-P-01, PRD-P-03, PRD-P-04, PRD-P-07).
@@ -132,5 +134,34 @@ export function compareFindings(a: Finding, b: Finding): number {
 }
 
 export function sortedFindings(run: Run): Finding[] {
-  return run.results.flatMap((r) => (r.finding ? [r.finding] : [])).sort(compareFindings);
+  return mergeSameCause(run.results.flatMap((r) => (r.finding ? [r.finding] : [])).sort(compareFindings));
+}
+
+/** A Fail with no element behind it: something that should be on the page and is not. */
+const isMissing = (f: Finding) => f.status === 'fail' && !f.evidence.selector && f.evidence.designCrop !== undefined;
+const SAME_PLACE_IOU = 0.5;
+
+/**
+ * One missing element is often asked about twice (its box and its label, its text and its presence). Those are one
+ * cause: the first finding (the most severe, since the list is sorted) stays and names the others.
+ */
+function mergeSameCause(sorted: Finding[]): Finding[] {
+  const kept: { finding: Finding; also: string[] }[] = [];
+  for (const f of sorted) {
+    const twin = isMissing(f)
+      ? kept.find(
+          (k) =>
+            isMissing(k.finding) &&
+            k.finding.viewport === f.viewport &&
+            iou(k.finding.evidence.designCrop as Rect, f.evidence.designCrop as Rect) >= SAME_PLACE_IOU,
+        )
+      : undefined;
+    if (twin) twin.also.push(f.requirementId);
+    else kept.push({ finding: f, also: [] });
+  }
+  return kept.map(({ finding, also }) =>
+    also.length === 0
+      ? finding
+      : { ...finding, statement: clip(`${finding.statement} Same cause: ${also.join(', ')}.`) },
+  );
 }

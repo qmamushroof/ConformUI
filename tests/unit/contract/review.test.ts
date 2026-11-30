@@ -116,7 +116,11 @@ const draft = (over: Partial<ManualRequirementDraft> = {}): ManualRequirementDra
 beforeEach(() => {
   store = new InMemoryProjectStore();
   blobs = new InMemoryBlobStore();
-  fakeCfg = { status: 'available+image', outputs: { 'extract-contract': valid }, errors: { 'ground-box': 'AI_FAILED' } };
+  fakeCfg = {
+    status: 'available+image',
+    outputs: { 'extract-contract': valid },
+    errors: { 'ground-box': 'AI_FAILED' },
+  };
   ai = createFakeAiEngine(fakeCfg, {});
   svc = createContractService({
     ai,
@@ -650,7 +654,9 @@ describe('accept all holds back unresolved items nobody can anchor', () => {
 
   it('naming the item explicitly accepts it (the person decided)', async () => {
     await seed(['desktop']);
-    await activate({ requirements: [R(1, { region: unresolved, check: { kind: 'presence', match: { tag: 'div' } } })] });
+    await activate({
+      requirements: [R(1, { region: unresolved, check: { kind: 'presence', match: { tag: 'div' } } })],
+    });
     const c = await svc.accept('c-1', ['R-01']);
     expect(c.requirements[0]?.accepted).toBe(true);
   });
