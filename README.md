@@ -50,7 +50,7 @@ ConformUI turns the design into a checklist you can lock. It measures the page a
 
 ## What it does
 
-ConformUI answers one question: "Does this implementation satisfy the design it was meant to implement?" It is an installable web app (PWA) with no backend and no account. It is a contract checker for implementations, with a deterministic engine at its core.
+ConformUI answers one question: "Does this implementation satisfy the design it was meant to implement?" It is an installable web app (PWA) with no backend and no account. It is a contract checker, not a chatbot: a deterministic engine measures every number, and the models extract, judge and deepen the analysis.
 
 1. You add a design reference (an image) and an implementation capture (a screenshot, plus an optional DOM snapshot) for each viewport, Desktop and Mobile.
 2. The first pass extracts a Design Acceptance Contract (the Contract): a list of Requirements, each labelled Explicit or Inferred and each with a check type of Measured, Visual or Judged. You review, edit and lock it.
