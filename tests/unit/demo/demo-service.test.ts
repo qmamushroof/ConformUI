@@ -2,12 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ContractSchema, type Rect, type Requirement, RequirementSchema } from '@kernel';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  compareWithVerified,
-  describeComparison,
-  loadSampleAssets,
-  overlapIgnoringCategory,
-} from '../../../src/features/demo';
+import { compareWithVerified, describeComparison, loadSampleAssets } from '../../../src/features/demo';
 
 const repo = resolve(__dirname, '../../..');
 const sampleDir = join(repo, 'src/features/demo/sample');
@@ -30,25 +25,6 @@ const req = (id: string, over: Partial<Requirement> & { rect?: Rect } = {}): Req
   };
 };
 
-describe('overlapIgnoringCategory (diagnostic only)', () => {
-  it('counts verified items an AI item overlaps at IoU >= 0.5 in the same viewport, whatever the category', () => {
-    const v = [req('V1'), req('V2', { rect: { x: 500, y: 500, w: 50, h: 50 } }), req('V3', { viewport: 'mobile' })];
-    const ai = [
-      req('A1', { category: 'presence' }),
-      req('A2', { category: 'colour', rect: { x: 0, y: 0, w: 40, h: 100 } }),
-    ];
-    expect(overlapIgnoringCategory(ai, v).verifiedWithOverlap).toEqual(['V1']);
-    // the match rule itself is unchanged: different category is still not a match
-    expect(compareWithVerified(ai, v).matched).toEqual([]);
-  });
-
-  it('is empty for empty inputs and for items without a region', () => {
-    expect(overlapIgnoringCategory([], []).verifiedWithOverlap).toEqual([]);
-    const noRegion = { ...req('A'), region: undefined } as Requirement;
-    expect(overlapIgnoringCategory([noRegion], [req('V')]).verifiedWithOverlap).toEqual([]);
-  });
-});
-
 describe('compareWithVerified (SPEC-DEMO-03, PRD-M-14)', () => {
   it('SPEC-DEMO-03: identical lists give everything matched, nothing missing or extra', () => {
     const v = [req('A'), req('B', { category: 'spacing', rect: { x: 200, y: 0, w: 50, h: 50 } })];
@@ -69,10 +45,40 @@ describe('compareWithVerified (SPEC-DEMO-03, PRD-M-14)', () => {
     expect(compareWithVerified([under], v)).toEqual({ matched: [], missing: ['V'], extra: ['A2'] });
   });
 
-  it('SPEC-DEMO-03: a different category or viewport never matches, even with identical rects', () => {
-    const v = [req('V')];
-    expect(compareWithVerified([req('A', { category: 'spacing' })], v).matched).toEqual([]);
-    expect(compareWithVerified([req('A', { viewport: 'mobile' })], v).matched).toEqual([]);
+  it('SPEC-DEMO-03: a different category with IoU 0.7 matches', () => {
+    // 70x100 inside 100x100: IoU 0.7
+    const a = req('A', { category: 'spacing', rect: { x: 0, y: 0, w: 70, h: 100 } });
+    expect(compareWithVerified([a], [req('V')])).toEqual({ matched: ['A'], missing: [], extra: [] });
+  });
+
+  it('SPEC-DEMO-03: a different viewport never matches, even with identical rects', () => {
+    expect(compareWithVerified([req('A', { viewport: 'mobile' })], [req('V')])).toEqual({
+      matched: [],
+      missing: ['V'],
+      extra: ['A'],
+    });
+  });
+
+  it('SPEC-DEMO-03: IoU 0.2 does not match, whatever the category', () => {
+    const low = { x: 0, y: 0, w: 20, h: 100 };
+    expect(compareWithVerified([req('A', { rect: low })], [req('V')]).matched).toEqual([]);
+    expect(compareWithVerified([req('A', { category: 'spacing', rect: low })], [req('V')]).matched).toEqual([]);
+  });
+
+  it('SPEC-DEMO-03: with two qualifying candidates the same-category one wins, even at lower IoU', () => {
+    const v = [
+      req('V1', { category: 'spacing', rect: { x: 0, y: 0, w: 100, h: 100 } }),
+      req('V2', { category: 'size', rect: { x: 0, y: 0, w: 100, h: 60 } }),
+    ];
+    expect(compareWithVerified([req('A')], v)).toEqual({ matched: ['A'], missing: ['V1'], extra: [] });
+  });
+
+  it('SPEC-DEMO-03: with no same-category candidate the higher IoU wins', () => {
+    const v = [
+      req('V1', { category: 'spacing', rect: { x: 0, y: 0, w: 100, h: 60 } }),
+      req('V2', { category: 'colour', rect: { x: 0, y: 0, w: 100, h: 90 } }),
+    ];
+    expect(compareWithVerified([req('A')], v)).toEqual({ matched: ['A'], missing: ['V1'], extra: [] });
   });
 
   it('SPEC-DEMO-03: matching is one-to-one (two AI items near one verified item: one match, one extra)', () => {
@@ -81,6 +87,12 @@ describe('compareWithVerified (SPEC-DEMO-03, PRD-M-14)', () => {
       missing: [],
       extra: ['A2'],
     });
+    const res = compareWithVerified(
+      [req('A1', { category: 'colour' }), req('A2', { category: 'spacing' })],
+      [req('V1'), req('V2')],
+    );
+    expect(res.matched).toEqual(['A1', 'A2']);
+    expect(res.missing).toEqual([]);
   });
 
   it('SPEC-DEMO-03: an AI item takes the best-overlapping verified item, not the first', () => {
@@ -194,7 +206,13 @@ describe('describeComparison (SPEC-DEMO-03)', () => {
       req('R-08', { statement: 'The page ends with a footer', rect: { x: 0, y: 0, w: 10, h: 10 } }),
       req('I-M-02', { statement: 'Primary action stays visible', category: 'responsive' }),
     ];
-    const ai = [req('R-08', { statement: 'The feature cards are 334 px wide', category: 'spacing' })];
+    const ai = [
+      req('R-08', {
+        statement: 'The feature cards are 334 px wide',
+        category: 'spacing',
+        rect: { x: 900, y: 900, w: 10, h: 10 },
+      }),
+    ];
     const out = describeComparison(ai, verified);
     expect(out.extra).toEqual([{ id: 'R-08', statement: 'The feature cards are 334 px wide' }]);
     expect(out.missing).toEqual([
