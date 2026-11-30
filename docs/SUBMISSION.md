@@ -31,7 +31,7 @@ ConformUI is an installable web app (PWA) that answers one question: does this i
 3. A Run checks the Contract against the captures. Each failure becomes a Finding with Evidence (crops, a diff overlay and measured deltas), a severity, a confidence, a suggested fix and a verification condition.
 4. You copy a Fix prompt into your coding agent, fix the page, and Re-verify. Each Requirement then shows Resolved, Remaining, New, Regressed or Still passing.
 
-Every number comes from a deterministic engine, never from a model. Models only extract, judge and, on request, deepen the analysis.
+Every number comes from a deterministic engine, never from a model. Models only extract, judge and, on request, deepen the analysis. It is not a chatbot.
 
 ## How Firebase AI Logic is used
 
