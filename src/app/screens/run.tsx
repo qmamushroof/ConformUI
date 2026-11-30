@@ -26,6 +26,7 @@ import { type ErrorView, errorView, stepper } from '../flows/helpers';
 import { loadFixedImplementation } from '../flows/sample';
 import { CloseButton, Glyph, ManualCopySheet, Sheet, Toasts, useToast } from '../flows/ui';
 import { recordCloudStep } from '../flows/usage';
+import { useOnline } from '../hooks';
 import { NotFound } from '../not-found';
 import { useServices } from '../services';
 import { RunStarting } from './run-starting';
@@ -87,6 +88,7 @@ const RunRoute: FC = () => {
   const abort = useRef<AbortController | undefined>(undefined);
   const started = useRef(false);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const online = useOnline(); // a change re-reads the status, so Deep Analysis follows the connection
   const project = load.kind === 'ready' ? load.data.project : undefined;
   const consent = useConsentPrompt(sv, project);
   const reverify = params.get('reverify') === '1';
@@ -119,7 +121,7 @@ const RunRoute: FC = () => {
     return () => {
       live = false;
     };
-  }, [projectId, runId, starting, projects, runs, contracts, store, deep, ai, version]);
+  }, [projectId, runId, starting, projects, runs, contracts, store, deep, ai, version, online]);
 
   const urls = useBlobUrls(blobs, project ? [...project.designs, ...project.captures].map((x) => x.image.blobId) : []);
 

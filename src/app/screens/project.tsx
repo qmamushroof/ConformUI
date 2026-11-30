@@ -10,7 +10,7 @@ import { useBlobUrls } from '../flows/blob-urls';
 import { downloadText, MIME } from '../flows/files';
 import { stepper } from '../flows/helpers';
 import { CloseButton, Glyph, MORE_DOTS, Sheet, Toasts, useToast } from '../flows/ui';
-import { enginePill } from '../hooks';
+import { enginePill, useOnline } from '../hooks';
 import { NotFound } from '../not-found';
 import { useServices } from '../services';
 
@@ -71,6 +71,7 @@ const ProjectRoute: FC = () => {
   const [dlError, setDlError] = useState<string>();
   const [toast, say] = useToast();
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const online = useOnline(); // the engine pill and panel re-read the status when the connection changes
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `version` re-reads after a change.
   useEffect(() => {
@@ -98,7 +99,7 @@ const ProjectRoute: FC = () => {
     return () => {
       live = false;
     };
-  }, [projectId, projects, contracts, store, runs, ai, settings, version]);
+  }, [projectId, projects, contracts, store, runs, ai, settings, version, online]);
 
   // Warm the Run chunk so the Run button shows progress within 100 ms (SPEC-PERF-08).
   useEffect(() => {

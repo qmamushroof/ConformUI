@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Run } from '@kernel';
-import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createSampleProject } from '../../../src/app/flows/sample';
@@ -82,7 +82,7 @@ async function mount(fake: FakeAiConfig = {}, path = '/') {
       </MemoryRouter>
     </ServicesProvider>,
   );
-  return { services, calls, settingsStore };
+  return { services, calls, settingsStore, cfg };
 }
 
 const click = (name: string | RegExp, role: 'button' | 'link' = 'button') =>
@@ -273,6 +273,31 @@ describe('7.3 Deep Analysis and Re-verify', () => {
     const deep = calls.find((c) => c.task === 'deep-analysis');
     expect(deep?.consent?.scope).toBe('deep');
     await waitFor(async () => expect((await services.store.list())[0]?.cloudUsage.requests).toBe(1));
+  });
+
+  it('SPEC-DEEP-04: Deep Analysis follows the connection live: offline disables it, online enables it again, no reload', async () => {
+    const { cfg } = await mount({ status: NO_DEVICE }, '/?sample=1');
+    await sampleToFindings();
+    const btn = () => screen.getByRole('button', { name: 'Deep Analysis' });
+    const nav = vi.spyOn(window.navigator, 'onLine', 'get');
+    const flip = async (online: boolean) => {
+      cfg.online = online;
+      nav.mockReturnValue(online);
+      await act(async () => {
+        window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+      });
+    };
+    expect(btn().getAttribute('aria-disabled')).toBeNull();
+    for (const online of [false, true, false, false, true]) {
+      await flip(online);
+      await waitFor(() =>
+        online
+          ? expect(btn().getAttribute('aria-disabled')).toBeNull()
+          : expect(btn().getAttribute('aria-disabled')).toBe('true'),
+      );
+      expect(screen.queryByText(/needs a connection/) !== null).toBe(!online);
+    }
+    nav.mockRestore();
   });
 
   it('SPEC-DEEP-01: while Deep Analysis waits it shows the elapsed seconds', async () => {
