@@ -102,6 +102,7 @@ function regionIssue(req: Requirement, hint: string): ResultOutcome {
   const designCrop = resolvedRect(req) ?? suggestedRect(req);
   return done({
     status: 'needs-review',
+    unconfirmed: true,
     confidence: 'low',
     severity: baseSeverity(req),
     hint,

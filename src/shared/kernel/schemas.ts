@@ -314,6 +314,7 @@ export const RequirementResultSchema = z.object({
   confidence: ConfidenceSchema,
   finding: FindingSchema.optional(),
   origin: OriginSchema.optional(),
+  unconfirmed: z.boolean().optional(),
 }) satisfies z.ZodType<RequirementResult>;
 
 export const RunSchema = z.object({

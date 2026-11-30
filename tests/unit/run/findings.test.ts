@@ -56,6 +56,13 @@ describe('severity and status (SPEC-RUN-05, SPEC-RUN-06)', () => {
     expect(lowPass.finding?.status).toBe('needs-review');
   });
 
+  it('SPEC-RUN-10: a result that could not be evaluated is marked unconfirmed; a real fail is not', () => {
+    expect(build(outcome({ confidence: 'low' })).unconfirmed).toBe(true);
+    expect(build(outcome({ status: 'needs-review', unconfirmed: true })).unconfirmed).toBe(true);
+    expect(build(outcome()).unconfirmed).toBeUndefined();
+    expect(build(outcome({ status: 'pass' })).unconfirmed).toBeUndefined();
+  });
+
   it('SPEC-RUN-07: a pass has no Finding; a fail and a needs-review each have one with the id scheme and engine', () => {
     expect(build(outcome({ status: 'pass', facts: { measurements: [] } })).finding).toBeUndefined();
     const f = build(outcome());

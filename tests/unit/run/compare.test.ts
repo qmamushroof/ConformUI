@@ -11,6 +11,18 @@ const mk = (id: string, s: S | undefined, viewport: 'desktop' | 'mobile' = 'desk
   s === undefined ? [] : [requirementResult({ requirementId: id, viewport, status: s, finding: undefined })];
 const runOf = (...rs: ReturnType<typeof mk>[]): Run => sampleRun({ results: rs.flat(), changes: undefined });
 
+const mkU = (id: string, s: S, unconfirmed: boolean) => [
+  requirementResult({
+    requirementId: id,
+    viewport: 'desktop',
+    status: s,
+    finding: undefined,
+    ...(unconfirmed && { unconfirmed }),
+  }),
+];
+const changeU = (prev: S | undefined, next: S, unconfirmed: boolean): Change | undefined =>
+  compareRuns(runOf(mk('R-01', prev)), runOf(mkU('R-01', next, unconfirmed)))['R-01:desktop'];
+
 const change = (prev: S | undefined, next: S | undefined): Change | undefined =>
   compareRuns(runOf(mk('R-01', prev)), runOf(mk('R-01', next)))['R-01:desktop'];
 
@@ -57,6 +69,21 @@ describe('compareRuns (SPEC-RUN-10, PRD-F-07.2)', () => {
     const prev = runOf(mk('R-01', 'fail'), mk('R-01', 'pass', 'mobile'));
     const next = runOf(mk('R-01', 'pass'), mk('R-01', 'fail', 'mobile'));
     expect(compareRuns(prev, next)).toEqual({ 'R-01:desktop': 'resolved', 'R-01:mobile': 'regressed' });
+  });
+
+  it('SPEC-RUN-10: a pass that is now an unconfirmed needs-review (could not be evaluated) is not regressed', () => {
+    expect(changeU('pass', 'needs-review', true)).toBeUndefined();
+  });
+
+  it('SPEC-RUN-10: unconfirmed does not hide a real regression, a remaining or a new item', () => {
+    expect(changeU('pass', 'needs-review', false)).toBe('regressed');
+    expect(changeU('pass', 'fail', false)).toBe('regressed');
+    expect(changeU('fail', 'needs-review', true)).toBe('remaining');
+    expect(changeU(undefined, 'needs-review', true)).toBe('new');
+  });
+
+  it('SPEC-RUN-10: a pass that is now not-checked is not regressed (no snapshot, no image)', () => {
+    expect(change('pass', 'not-checked')).toBeUndefined();
   });
 
   it('SPEC-RUN-10: comparing a Run with itself resolves nothing and regresses nothing', () => {
