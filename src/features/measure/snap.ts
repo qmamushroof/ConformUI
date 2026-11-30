@@ -86,12 +86,12 @@ function components(img: RgbaImage, suggested: Rect, margin: number): Rect[] {
   return out;
 }
 
-/** True when a component runs into the search window (not the image edge): it may continue beyond it. */
-function clippedByWindow(c: Rect, window: Rect, img: RgbaImage): boolean {
-  const left = c.x <= window.x && window.x > 0;
-  const top = c.y <= window.y && window.y > 0;
-  const right = c.x + c.w >= window.x + window.w && window.x + window.w < img.width;
-  const bottom = c.y + c.h >= window.y + window.h && window.y + window.h < img.height;
+/** True when a component runs into the search frame (not the image edge): it may continue beyond it. */
+function clippedByWindow(c: Rect, frame: Rect, img: RgbaImage): boolean {
+  const left = c.x <= frame.x && frame.x > 0;
+  const top = c.y <= frame.y && frame.y > 0;
+  const right = c.x + c.w >= frame.x + frame.w && frame.x + frame.w < img.width;
+  const bottom = c.y + c.h >= frame.y + frame.h && frame.y + frame.h < img.height;
   return left || top || right || bottom;
 }
 
@@ -133,9 +133,9 @@ export function snapRegion(
   const covered = ((clamped.x1 - clamped.x0) * (clamped.y1 - clamped.y0)) / (img.width * img.height);
   if (covered >= WHOLE_IMAGE) return unresolved;
 
-  const window0 = grow(suggested, SEARCH_MARGIN);
+  const frame0 = grow(suggested, SEARCH_MARGIN);
   const near = components(img, suggested, SEARCH_MARGIN).filter((c) => touches(c, suggested));
-  const clipped = near.some((c) => clippedByWindow(c, window0, img));
+  const clipped = near.some((c) => clippedByWindow(c, frame0, img));
   let fallback: { rect: Rect; iou: number } | undefined;
   if (near.length > 0) {
     const x0 = Math.min(...near.map((c) => c.x));
@@ -150,7 +150,7 @@ export function snapRegion(
       rect.x + rect.w <= suggested.x + suggested.w &&
       rect.y + rect.h <= suggested.y + suggested.h;
     if (score >= t.snap_min_iou || (inside && area(rect) >= MIN_COVER * area(suggested))) {
-      // Cut by the search window, the union may be only part of the element: look wider before believing it.
+      // Cut by the search frame, the union may be only part of the element: look wider before believing it.
       if (!clipped) return { rect, iou: score };
       fallback = { rect, iou: score };
     }
@@ -159,7 +159,7 @@ export function snapRegion(
   const reach = Math.min(NEAR_MAX, Math.max(NEAR_MIN, 1.25 * Math.max(suggested.w, suggested.h)));
   let margin = reach;
   let found = nearest(components(img, suggested, margin), suggested, reach);
-  // A component that runs into the window continues beyond it: widen the window until it is whole (bounded).
+  // A component that runs into the frame continues beyond it: widen the frame until it is whole (bounded).
   for (let i = 0; found && i < 3 && clippedByWindow(found, grow(suggested, margin), img); i++) {
     margin += reach;
     found = nearest(components(img, suggested, margin), suggested, margin);
