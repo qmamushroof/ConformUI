@@ -270,11 +270,12 @@ test.describe('responsive', () => {
     await sweep(page, 'export-sheet');
     await page.keyboard.press('Escape');
     await expect(page.locator('dialog[open]')).toHaveCount(0);
-    // The click can land while the export sheet is still closing; retry until the Deep Analysis sheet is up.
-    await expect(async () => {
-      await page.getByRole('button', { name: 'Deep Analysis' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 15_000 });
+    // One click, then wait: the sheet opens after it reads the run's images, which is slow on a busy runner, and a
+    // second click would only queue behind the opening modal.
+    await page.getByRole('button', { name: 'Deep Analysis' }).click();
+    await expect(
+      page.getByRole('dialog').getByRole('heading', { name: 'Send this run for Deep Analysis?' }),
+    ).toBeVisible(BIG);
     await sweep(page, 'deep-analysis-sheet');
   });
 

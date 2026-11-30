@@ -186,7 +186,7 @@ test.describe('clickables', () => {
     record(test.info().title, seen);
   });
 
-  test('sample project, contract, projects list, run, finding detail', async ({ page, fake }) => {
+  test('sample project, contract, projects list', async ({ page, fake }) => {
     await fake({ status: 'available+image', inferenceSource: 'cloud' });
     const errs = track(page);
     const seen: Seen[] = [];
@@ -197,7 +197,18 @@ test.describe('clickables', () => {
     await walk(page, 'sample-project', project, seen, errs);
     await walk(page, 'sample-contract', `${project}/contract`, seen, errs);
     await walk(page, 'projects-populated', '/', seen, errs);
-    await page.goto(project);
+    record(test.info().title, seen);
+  });
+
+  // Its own fresh sample: the walks above save changes (extract, accept, lock, rename, delete), and a Run on a
+  // changed contract no longer shows the sample's findings.
+  test('sample run and finding detail', async ({ page, fake }) => {
+    await fake({ status: 'available+image', inferenceSource: 'cloud' });
+    const errs = track(page);
+    const seen: Seen[] = [];
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sample landing page' })).toBeVisible(BIG);
     await page.getByRole('button', { name: 'Run' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Run 1' })).toBeVisible(BIG);
     const run = page.url();
