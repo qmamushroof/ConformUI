@@ -1,5 +1,5 @@
 import type { EngineStatus, Settings } from '@kernel';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { copy } from './copy';
 import { useServices } from './services';
 
@@ -39,6 +39,8 @@ export interface EngineView {
 export function useEngineView(): EngineView | undefined {
   const { ai, settingsStore, onEngineChange } = useServices();
   const [view, setView] = useState<EngineView>();
+  const online = useOnline();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `online` re-reads the status when the connection changes.
   useEffect(() => {
     let live = true;
     const refresh = () => {
@@ -47,18 +49,14 @@ export function useEngineView(): EngineView | undefined {
         .catch(() => undefined);
     };
     refresh();
-    window.addEventListener('online', refresh);
-    window.addEventListener('offline', refresh);
     window.addEventListener(USAGE_EVENT, refresh); // Settings changed the mode or finished the model download
     const off = onEngineChange(refresh);
     return () => {
       live = false;
-      window.removeEventListener('online', refresh);
-      window.removeEventListener('offline', refresh);
       window.removeEventListener(USAGE_EVENT, refresh);
       off();
     };
-  }, [ai, settingsStore, onEngineChange]);
+  }, [ai, settingsStore, onEngineChange, online]);
   return view;
 }
 
@@ -113,4 +111,31 @@ export function useExternal(read: () => boolean, subscribe: (l: () => void) => (
     return subscribe(() => setValue(read()));
   }, [read, subscribe]);
   return value;
+}
+
+let lastEvent: boolean | undefined;
+const readOnline = () => lastEvent ?? (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+const onEvent = (e: Event) => {
+  lastEvent = e.type === 'online';
+};
+let subscribers = 0;
+const subscribeOnline = (notify: () => void) => {
+  const handle = (e: Event) => {
+    onEvent(e);
+    notify();
+  };
+  subscribers += 1;
+  window.addEventListener('online', handle);
+  window.addEventListener('offline', handle);
+  return () => {
+    window.removeEventListener('online', handle);
+    window.removeEventListener('offline', handle);
+    subscribers -= 1;
+    if (subscribers === 0) lastEvent = undefined;
+  };
+};
+
+/** The one source of connectivity in the UI: `navigator.onLine`, kept live by the window `online`/`offline` events. */
+export function useOnline(): boolean {
+  return useSyncExternalStore(subscribeOnline, readOnline, () => true);
 }

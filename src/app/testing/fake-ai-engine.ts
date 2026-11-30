@@ -180,6 +180,7 @@ export class FakeAiEngine implements AiEngine {
     const base: EngineStatus =
       typeof s === 'string' ? { ...STATUS_SCENARIOS[s] } : { ...STATUS_SCENARIOS['available+image'], ...s };
     if (this.config.online !== undefined) base.online = this.config.online;
+    else if (typeof navigator !== 'undefined' && navigator.onLine === false) base.online = false;
     return base;
   }
 

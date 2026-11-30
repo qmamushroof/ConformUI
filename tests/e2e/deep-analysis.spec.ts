@@ -74,6 +74,27 @@ test('E4 PRD-F-06.3, SPEC-DEEP-04: offline disables Deep Analysis with a visible
   expect(deepCalls(await fakeCalls())).toHaveLength(0);
 });
 
+test('SPEC-DEEP-04: Deep Analysis re-enables when the connection returns, and disables again, without a reload', async ({
+  page,
+  context,
+  fake,
+}) => {
+  await fake({ status: 'available+image' });
+  await sampleRun(page);
+  const btn = page.getByRole('button', { name: 'Deep Analysis' });
+  await expect(btn).not.toHaveAttribute('aria-disabled', 'true');
+  for (const online of [false, true, false, true]) {
+    await context.setOffline(!online);
+    if (online) {
+      await expect(btn).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(page.getByText(/needs a connection/)).toHaveCount(0);
+    } else {
+      await expect(btn).toHaveAttribute('aria-disabled', 'true');
+      await expect(page.getByText(/needs a connection/)).toBeVisible();
+    }
+  }
+});
+
 async function answerFor(page: import('@playwright/test').Page, refine: boolean) {
   await page.addInitScript((refine) => {
     const cfg = (window as unknown as { __CUI_FAKE__: { outputs?: Record<string, unknown> } }).__CUI_FAKE__;
