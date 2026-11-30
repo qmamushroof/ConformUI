@@ -83,7 +83,6 @@ test('PRD-H-05, PRD-M-06, SPEC-SEC-02: on a new project, Extract with the device
   await page.locator('input[type="file"]').first().setInputFiles('tests/fixtures/images/missing-element-with.png');
   await expect(page.getByAltText('Desktop design')).toBeVisible(BIG);
   await page.getByRole('link', { name: 'Extract contract' }).click();
-  await page.getByRole('button', { name: 'Extract contract' }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByRole('heading', { name: 'Allow cloud for this project?' })).toBeVisible(BIG);
   expect(await fakeCalls()).toEqual([]);

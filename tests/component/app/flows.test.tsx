@@ -261,6 +261,64 @@ describe('7.3 consent for extraction', () => {
   });
 });
 
+describe('Extract contract from the project page', () => {
+  const EXTRACT = {
+    requirements: [
+      {
+        category: 'presence',
+        statement: 'The Start free action is present',
+        condition: 'A link with the text Start free is visible',
+        checkKind: 'presence',
+        box_2d: [380, 80, 460, 240],
+        matchHint: { tag: 'a', text: 'Start free' },
+        primary: true,
+      },
+    ],
+  };
+
+  async function projectWithDesign() {
+    const m = await mount({ status: AVAILABLE, outputs: { 'extract-contract': EXTRACT } }, '/');
+    const p = await m.services.projects.create('Own page');
+    await m.services.projects.addDesign(p.id, assets.design.desktop, 'desktop');
+    cleanup();
+    await mountAt(m.services, `/p/${p.id}`);
+    return { ...m, id: p.id };
+  }
+
+  it('the first press on Extract contract starts the extraction (no second press needed) and shows the contract', async () => {
+    const { calls, services, id } = await projectWithDesign();
+    await screen.findByRole('link', { name: 'Extract contract' });
+    click('Extract contract', 'link');
+    await screen.findByRole('heading', { level: 1, name: /^Contract v1/ }, { timeout: 60_000 });
+    // A tall design is read in bands: one request per band, none after the first run.
+    const sent = calls.filter((c) => c.task === 'extract-contract').length;
+    expect(sent).toBeGreaterThan(0);
+    expect((await services.store.get(id))?.activeContractId).toBeTruthy();
+    expect(loc()).toBe(`/p/${id}/contract`);
+    // The flag is consumed: no second extraction starts by itself.
+    await new Promise((r) => setTimeout(r, 300));
+    expect(calls.filter((c) => c.task === 'extract-contract')).toHaveLength(sent);
+  });
+
+  it('opening the Contract page directly (no Extract press) does not start an extraction', async () => {
+    const { calls, services, id } = await projectWithDesign();
+    cleanup();
+    await mountAt(services, `/p/${id}/contract`);
+    await screen.findByRole('button', { name: 'Extract contract' });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(calls.filter((c) => c.task === 'extract-contract')).toHaveLength(0);
+  });
+
+  it('a project with no design has no Extract link to press', async () => {
+    const m = await mount({ status: AVAILABLE }, '/');
+    const p = await m.services.projects.create('Empty');
+    cleanup();
+    await mountAt(m.services, `/p/${p.id}`);
+    await screen.findByRole('heading', { level: 1, name: 'Empty' });
+    expect(screen.queryByRole('link', { name: 'Extract contract' })).toBeNull();
+  });
+});
+
 describe('7.3 Deep Analysis and Re-verify', () => {
   it('SPEC-DEEP-01, SPEC-APP-01: Deep Analysis lists what is sent, sends only after Send to cloud, and records the Cloud step', async () => {
     const { calls, services } = await mount({ status: NO_DEVICE }, '/?sample=1');

@@ -402,7 +402,7 @@ describe('run (SPEC-DEEP-05, SPEC-DEEP-06, SPEC-DEEP-07, SPEC-DEEP-08)', () => {
     expect((await settingsStore.read()).everSentToCloud).toBe(true);
   });
 
-  it.each(['AI_FAILED', 'AI_BAD_OUTPUT', 'QUOTA_EXCEEDED'] as const)(
+  it.each(['AI_FAILED', 'AI_BAD_OUTPUT'] as const)(
     'SPEC-DEEP-04: %s still counts (only a timeout or a request that sent nothing is refunded)',
     async (code) => {
       const r = await seed({ settings: { deepUsage: { day: TODAY, count: 2 } } });
@@ -411,6 +411,25 @@ describe('run (SPEC-DEEP-05, SPEC-DEEP-06, SPEC-DEEP-07, SPEC-DEEP-08)', () => {
       expect((await settingsStore.read()).deepUsage.count).toBe(3);
     },
   );
+
+  it('SPEC-DEEP-04: a cloud rate-limit answer (QUOTA_EXCEEDED) gives the use back and keeps the privacy flag set', async () => {
+    const r = await seed({ settings: { deepUsage: { day: TODAY, count: 0 } } });
+    fakeCfg.errors = { 'deep-analysis': 'QUOTA_EXCEEDED' };
+    await expect(service.run(await service.preview(r), consent(), noop)).rejects.toMatchObject({
+      code: 'QUOTA_EXCEEDED',
+    });
+    const s = await settingsStore.read();
+    expect(s.deepUsage.count).toBe(0); // a fresh profile is not locked out by the provider's limit
+    expect(s.everSentToCloud).toBe(true); // the request did leave the device
+  });
+
+  it('SPEC-DEEP-04: the first Deep Analysis on a fresh profile (count 0, default cap) is not blocked by DAILY_CAP', async () => {
+    const r = await seed();
+    const p = await service.preview(r);
+    expect(p.remaining).toEqual({ used: 0, cap: values.deep_daily_cap });
+    expect(values.deep_daily_cap).toBeGreaterThan(0);
+    await expect(service.run(p, consent(), noop)).resolves.toBeTruthy();
+  });
 
   it('SPEC-DEEP-04: at the cap run refuses with DAILY_CAP and sends nothing', async () => {
     const r = await seed();
