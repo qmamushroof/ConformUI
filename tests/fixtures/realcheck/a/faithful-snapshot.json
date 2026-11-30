@@ -1,0 +1,505 @@
+{
+ "schema": "conformui.dom-snapshot",
+ "version": 1,
+ "snippetVersion": "1.0.0",
+ "page": {
+  "url": "file:///C:/Users/SN-LP-64/source/repos/qmamushroof/ConformUI-wt-derived/tests/fixtures/realcheck/a/design.html",
+  "title": "Acme"
+ },
+ "capturedAt": "2026-01-01T00:00:00.000Z",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "dpr": 1,
+ "document": {
+  "scrollWidth": 1440,
+  "scrollHeight": 900,
+  "clientWidth": 1440
+ },
+ "overflow": {
+  "horizontal": false,
+  "horizontalPx": 0
+ },
+ "elements": [
+  {
+   "i": 0,
+   "parent": null,
+   "kind": "landmark",
+   "tag": "header",
+   "role": "banner",
+   "name": "Acme ProductPricingDocs",
+   "text": "Acme ProductPricingDocs",
+   "selector": "body > header:nth-of-type(1)",
+   "box": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 64
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(27, 35, 51)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "display": "flex",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 20,
+    "paddingBottom": 20,
+    "gap": 0,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 1,
+   "parent": 0,
+   "kind": "landmark",
+   "tag": "nav",
+   "role": "navigation",
+   "name": "ProductPricingDocs",
+   "text": "ProductPricingDocs",
+   "selector": "body > header:nth-of-type(1) > nav:nth-of-type(1)",
+   "box": {
+    "x": 1163.5,
+    "y": 22.5,
+    "w": 212.5,
+    "h": 18
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(27, 35, 51)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 0,
+    "paddingBottom": 0,
+    "gap": null,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 2,
+   "parent": 1,
+   "kind": "link",
+   "tag": "a",
+   "role": "link",
+   "name": "Product",
+   "text": "Product",
+   "selector": "body > header:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(1)",
+   "box": {
+    "x": 1187.5,
+    "y": 22.5,
+    "w": 55.14,
+    "h": 17
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(68, 68, 85)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "inline",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 0,
+    "paddingBottom": 0,
+    "gap": null,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 3,
+   "parent": 1,
+   "kind": "link",
+   "tag": "a",
+   "role": "link",
+   "name": "Pricing",
+   "text": "Pricing",
+   "selector": "body > header:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(2)",
+   "box": {
+    "x": 1266.64,
+    "y": 22.5,
+    "w": 48.91,
+    "h": 17
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(68, 68, 85)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "inline",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 0,
+    "paddingBottom": 0,
+    "gap": null,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 4,
+   "parent": 1,
+   "kind": "link",
+   "tag": "a",
+   "role": "link",
+   "name": "Docs",
+   "text": "Docs",
+   "selector": "body > header:nth-of-type(1) > nav:nth-of-type(1) > a:nth-of-type(3)",
+   "box": {
+    "x": 1339.55,
+    "y": 22.5,
+    "w": 36.45,
+    "h": 17
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(68, 68, 85)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "inline",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 0,
+    "paddingBottom": 0,
+    "gap": null,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 5,
+   "parent": null,
+   "kind": "landmark",
+   "tag": "main",
+   "role": "main",
+   "name": "New release Ship designs that match Turn every mockup into a checkable contract and keep your pages faithful. Get starte",
+   "text": "New release Ship designs that match Turn every mockup into a checkable contract and keep your pages faithful. Get startedSee pricing",
+   "selector": "body > main:nth-of-type(1)",
+   "box": {
+    "x": 0,
+    "y": 64,
+    "w": 1440,
+    "h": 423
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(27, 35, 51)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "flex",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 96,
+    "paddingBottom": 96,
+    "gap": 0,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 6,
+   "parent": 5,
+   "kind": "landmark",
+   "tag": "section",
+   "role": "region",
+   "name": "Hero",
+   "text": "New release Ship designs that match Turn every mockup into a checkable contract and keep your pages faithful. Get startedSee pricing",
+   "selector": "body > main:nth-of-type(1) > section:nth-of-type(1)",
+   "box": {
+    "x": 376,
+    "y": 160,
+    "w": 688,
+    "h": 231
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 16,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(27, 35, 51)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "display": "block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 24,
+    "paddingBottom": 24,
+    "gap": null,
+    "borderRadius": 12,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 7,
+   "parent": 6,
+   "kind": "text",
+   "tag": "span",
+   "name": "New release",
+   "text": "New release",
+   "selector": "body > main:nth-of-type(1) > section:nth-of-type(1) > span:nth-of-type(1)",
+   "box": {
+    "x": 400,
+    "y": 184,
+    "w": 97.83,
+    "h": 24
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 14,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(26, 95, 208)",
+    "backgroundColor": "rgb(230, 240, 255)",
+    "display": "inline-block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 16,
+    "paddingTop": 4,
+    "paddingBottom": 4,
+    "gap": null,
+    "borderRadius": 12,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 8,
+   "parent": 6,
+   "kind": "heading",
+   "tag": "h1",
+   "level": 1,
+   "name": "Ship designs that match",
+   "text": "Ship designs that match",
+   "selector": "body > main:nth-of-type(1) > section:nth-of-type(1) > h1:nth-of-type(1)",
+   "box": {
+    "x": 400,
+    "y": 224,
+    "w": 640,
+    "h": 37
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 32,
+    "fontWeight": 700,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(27, 35, 51)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 12,
+    "paddingTop": 0,
+    "paddingBottom": 0,
+    "gap": null,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 9,
+   "parent": 6,
+   "kind": "text",
+   "tag": "p",
+   "name": "Turn every mockup into a checkable contract and keep your pages faithful.",
+   "text": "Turn every mockup into a checkable contract and keep your pages faithful.",
+   "selector": "body > main:nth-of-type(1) > section:nth-of-type(1) > p:nth-of-type(1)",
+   "box": {
+    "x": 400,
+    "y": 273,
+    "w": 640,
+    "h": 27
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 18,
+    "fontWeight": 400,
+    "lineHeight": 27,
+    "fontFamily": "Arial",
+    "color": "rgb(27, 35, 51)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 16,
+    "paddingTop": 0,
+    "paddingBottom": 0,
+    "gap": null,
+    "borderRadius": 0,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 10,
+   "parent": 6,
+   "kind": "button",
+   "tag": "button",
+   "role": "button",
+   "name": "Get started",
+   "text": "Get started",
+   "selector": "body > main:nth-of-type(1) > section:nth-of-type(1) > button:nth-of-type(1)",
+   "box": {
+    "x": 400,
+    "y": 317,
+    "w": 145.05,
+    "h": 49
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 18,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgb(26, 95, 208)",
+    "display": "inline-block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 14,
+    "paddingBottom": 14,
+    "gap": null,
+    "borderRadius": 8,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  },
+  {
+   "i": 11,
+   "parent": 6,
+   "kind": "button",
+   "tag": "button",
+   "role": "button",
+   "name": "See pricing",
+   "text": "See pricing",
+   "selector": "body > main:nth-of-type(1) > section:nth-of-type(1) > button:nth-of-type(2)",
+   "box": {
+    "x": 557.05,
+    "y": 316,
+    "w": 148.06,
+    "h": 51
+   },
+   "visible": true,
+   "style": {
+    "fontSize": 18,
+    "fontWeight": 400,
+    "lineHeight": null,
+    "fontFamily": "Arial",
+    "color": "rgb(26, 95, 208)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "display": "inline-block",
+    "position": "static",
+    "overflowX": "visible",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "paddingTop": 14,
+    "paddingBottom": 14,
+    "gap": null,
+    "borderRadius": 8,
+    "opacity": 1
+   },
+   "flags": {
+    "beyondViewport": false,
+    "clippedByAncestor": false,
+    "textClipped": false
+   }
+  }
+ ],
+ "truncated": false
+}

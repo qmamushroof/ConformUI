@@ -11,6 +11,7 @@
       "!src/features/dom-snippet/snippet.js",
       "!package-lock.json",
       "!tests/architecture/fixtures",
+      "!tests/fixtures/realcheck",
       "!src/app/styles/tokens.css"
     ]
   },

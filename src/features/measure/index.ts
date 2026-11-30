@@ -1,5 +1,6 @@
 import type { MeasureApi, MeasureClient } from '@kernel';
 import { align } from './align';
+import { contentBounds, growFill } from './bounds';
 import { colourMeasurement, deltaE, dominantColour } from './colour';
 import { inkRatio, presenceMissing, regionDiff } from './diff';
 import { matchElements, overflowFacts, overlaps } from './dom';
@@ -25,7 +26,7 @@ export const measureApi: MeasureApi = {
 };
 
 // Helpers for Run (SPEC-MEAS-10..12) that are not part of the MeasureApi port.
-export { colourMeasurement, gapBetween, geometryMeasurement, presenceMissing, rgbToOklab };
+export { colourMeasurement, contentBounds, gapBetween, geometryMeasurement, growFill, presenceMissing, rgbToOklab };
 
 /** Async wrapper over `measureApi`; used by `app` in release 1 (S22). */
 export function inlineMeasureClient(): MeasureClient {
