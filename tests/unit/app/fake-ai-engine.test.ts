@@ -8,6 +8,7 @@ import {
   type EngineStatus,
   ERROR_CODES,
   ExtractOutputSchema,
+  GroundOutputSchema,
   InferOutputSchema,
   JudgeOutputSchema,
   mintConsent,
@@ -346,6 +347,7 @@ describe('SPEC §7.2: engine selection mimics the SDK', () => {
 describe('SPEC-TEST-01: canned JSON per task', () => {
   const schemas = {
     'extract-contract': ExtractOutputSchema,
+    'ground-box': GroundOutputSchema,
     'infer-responsive': InferOutputSchema,
     judge: JudgeOutputSchema,
     'deep-analysis': DeepOutputSchema,

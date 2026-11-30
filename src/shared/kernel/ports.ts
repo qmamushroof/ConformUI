@@ -18,7 +18,7 @@ import type {
 
 // SPEC §4.1.3 ports (implemented in platform/* or features/measure, injected by app)
 
-export type AiTask = 'extract-contract' | 'infer-responsive' | 'judge' | 'deep-analysis';
+export type AiTask = 'extract-contract' | 'ground-box' | 'infer-responsive' | 'judge' | 'deep-analysis';
 export interface AiImage {
   mime: 'image/jpeg' | 'image/png';
   base64: string;

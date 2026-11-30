@@ -79,6 +79,7 @@ export const DEFAULT_FAKE_OUTPUTS: Record<AiTask, unknown> = {
       },
     ],
   },
+  'ground-box': { box_2d: [600, 100, 680, 300] },
   'infer-responsive': {
     items: [
       {

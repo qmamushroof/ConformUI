@@ -39,4 +39,4 @@ export const ConfidenceSchema = z.enum(['high', 'medium', 'low']);
 export const ChangeSchema = z.enum(['resolved', 'remaining', 'new', 'regressed', 'still-passing']);
 export const SourceTagSchema = z.enum(['dom-snapshot', 'design-image', 'capture-image', 'contract']);
 export const AiModeSchema = z.enum(['ONLY_ON_DEVICE', 'PREFER_ON_DEVICE', 'ONLY_IN_CLOUD']);
-export const AiTaskSchema = z.enum(['extract-contract', 'infer-responsive', 'judge', 'deep-analysis']);
+export const AiTaskSchema = z.enum(['extract-contract', 'ground-box', 'infer-responsive', 'judge', 'deep-analysis']);

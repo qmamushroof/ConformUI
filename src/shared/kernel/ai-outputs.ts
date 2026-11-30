@@ -42,6 +42,9 @@ export const ExtractOutputSchema = z.object({
     .max(8),
 });
 
+/** One element located on its own: a single short answer is far better grounded than a box inside a long list. */
+export const GroundOutputSchema = z.object({ box_2d });
+
 export const InferOutputSchema = z.object({
   items: z
     .array(
@@ -76,4 +79,5 @@ export const DeepOutputSchema = z.object({
 });
 
 export type ExtractOutput = z.infer<typeof ExtractOutputSchema>;
+export type GroundOutput = z.infer<typeof GroundOutputSchema>;
 export type InferOutput = z.infer<typeof InferOutputSchema>;
