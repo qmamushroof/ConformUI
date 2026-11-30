@@ -120,6 +120,12 @@ describe('derived checks on the deviated pages', () => {
     expect(f?.finding?.evidence.measurements[0]).toMatchObject({ design: 24, observed: 16 });
   });
 
+  it('A: right padding next to text is measured from text ink, not left out', async () => {
+    const r = await deriveChecks(await contractFor('a'), await ctx('a', 'impl'), 'run');
+    const names = byId(r, 'R-01+padding')?.finding?.evidence.measurements.map((m) => m.name) ?? [];
+    expect(names.some((n) => n.endsWith('right padding'))).toBe(true);
+  });
+
   it('A: the primary button background blue to pink is a Fail', async () => {
     const r = await deriveChecks(await contractFor('a'), await ctx('a', 'impl'), 'run');
     const f = byId(r, 'R-05+fill');
