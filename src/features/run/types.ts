@@ -61,6 +61,8 @@ export interface ResultOutcome {
   status: Status;
   reason?: NotCheckedReason;
   hint?: string;
+  /** needs-review because the item could not be evaluated (SPEC-RUN-10). */
+  unconfirmed?: boolean;
   confidence: Confidence;
   severity?: Severity;
   statement?: string;

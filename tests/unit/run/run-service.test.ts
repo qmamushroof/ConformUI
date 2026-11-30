@@ -183,7 +183,19 @@ describe('Judged stage (SPEC-RUN-01 step 3, SPEC-AI-11, SPEC-SEC-07)', () => {
       const w = await world({ fake: { outputs: { judge: { ...out, explanation: 'x', suggestedFix: 'y' } } } });
       const run = await w.service.start('project-1', w.ctxFor(), w.on);
       expect(resultOf(run, 'R-02')?.status, JSON.stringify(out)).toBe('needs-review');
+      expect(resultOf(run, 'R-02')?.unconfirmed, JSON.stringify(out)).toBe(true);
     }
+  });
+
+  it('SPEC-RUN-10: an on-device image pass below High confidence is unconfirmed; a High-confidence fail is not', async () => {
+    const w = await world({
+      fake: { outputs: { judge: { verdict: 'pass', confidence: 'medium', explanation: 'x', suggestedFix: 'y' } } },
+    });
+    expect(resultOf(await w.service.start('project-1', w.ctxFor(), w.on), 'R-02')?.unconfirmed).toBe(true);
+    const f = await world({
+      fake: { outputs: { judge: { verdict: 'fail', confidence: 'high', explanation: 'x', suggestedFix: 'y' } } },
+    });
+    expect(resultOf(await f.service.start('project-1', f.ctxFor(), f.on), 'R-02')?.unconfirmed).toBeUndefined();
   });
 
   it('SPEC-RUN-03: an on-device image pass below High confidence is Needs review, never Pass (R-07 case)', async () => {

@@ -6,7 +6,7 @@ const failing = (s: string | undefined) => s === 'fail' || s === 'needs-review';
 
 /**
  * SPEC-RUN-10, per `reqId:viewport` (failing = fail or needs-review): failing then pass = resolved; failing then
- * failing = remaining; pass then failing = regressed; absent or not-checked then failing = new; pass then pass =
+ * failing = remaining; pass then failing = regressed (unless the new result is unconfirmed: it could not be evaluated); absent or not-checked then failing = new; pass then pass =
  * still-passing. A result that is now not-checked has no label, nor has a pass that was absent or not-checked.
  */
 export function compareRuns(prev: Run, next: Run): Record<string, Change> {
@@ -20,8 +20,9 @@ export function compareRuns(prev: Run, next: Run): Record<string, Change> {
       else if (was === 'pass') out[key] = 'still-passing';
     } else if (failing(r.status)) {
       if (failing(was)) out[key] = 'remaining';
-      else if (was === 'pass') out[key] = 'regressed';
-      else out[key] = 'new';
+      else if (was === 'pass') {
+        if (!r.unconfirmed) out[key] = 'regressed';
+      } else out[key] = 'new';
     }
   }
   return out;

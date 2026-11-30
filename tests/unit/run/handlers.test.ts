@@ -103,6 +103,10 @@ describe('presence, visual (SPEC-RUN-03, SPEC-MEAS-10)', () => {
     expect(out.facts.measurements).toEqual([]);
   });
 
+  it('SPEC-RUN-10: a region issue is flagged unconfirmed so Re-verify never calls it a regression', async () => {
+    expect(await result(r, ctx({ capture: page() }))).toMatchObject({ status: 'needs-review', unconfirmed: true });
+  });
+
   it('SPEC-RUN-04, S21: an unresolved region is needs-review with the suggested rect as evidence', async () => {
     const un = req(
       { kind: 'presence', match: {} },

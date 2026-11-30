@@ -176,6 +176,8 @@ export interface RequirementResult {
   confidence: Confidence;
   finding?: Finding;
   origin?: Origin;
+  /** needs-review because the item could not be evaluated, not because a defect was seen (SPEC-RUN-10). */
+  unconfirmed?: boolean;
 }
 export interface Finding {
   id: string /*`${runId}:${requirementId}:${viewport}`*/;

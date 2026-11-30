@@ -292,6 +292,7 @@ export async function judgeStage(
     const outcome: ResultOutcome = {
       kind: 'result',
       status,
+      ...(status === 'needs-review' && { unconfirmed: true }),
       confidence,
       severity: i.need.severity,
       statement: why ? `${lead} ${why}` : lead,

@@ -65,7 +65,7 @@ export interface Measurement { name: string; design?: number; observed?: number;
   delta?: number; deltaPct?: number; source: { design?: SourceTag; observed: SourceTag } }
 export interface Evidence { designCrop?: Rect; captureCrop?: Rect; diffRatio?: number; measurements: Measurement[]; selector?: string }
 export interface RequirementResult { requirementId: string; viewport: ViewportId; status: Status; reason?: NotCheckedReason;
-  hint?: string /*e.g. 'Re-open contract'*/; engine: Engine; confidence: Confidence; finding?: Finding; origin?: Origin }
+  hint?: string /*e.g. 'Re-open contract'*/; engine: Engine; confidence: Confidence; finding?: Finding; origin?: Origin; unconfirmed?: boolean /*needs-review because it could not be evaluated*/ }
 export interface Finding { id: string /*`${runId}:${requirementId}:${viewport}`*/; requirementId: string; viewport: ViewportId;
   label: Label; status: 'fail' | 'needs-review'; severity: Severity; confidence: Confidence; engine: Engine;
   statement: string; suggestedFix: string; condition: string; evidence: Evidence; refinedBy?: { engine: 'cloud'; at: number }; origin: Origin }

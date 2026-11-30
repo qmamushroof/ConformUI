@@ -68,9 +68,11 @@ export function resultFromOutcome({
   }
 
   let status: Status = o.status;
+  let unconfirmed = o.unconfirmed === true;
   let statement = o.statement;
   if (status !== 'needs-review' && o.confidence === 'low') {
     status = 'needs-review';
+    unconfirmed = true;
     statement ??= `${req.statement}: only a low-confidence answer was possible, so confirm it by eye.`;
   }
   if (status === 'pass') return { ...base, status: 'pass', ...(origin && { origin }) };
@@ -110,6 +112,7 @@ export function resultFromOutcome({
     ...base,
     status: finding.status,
     ...(hint && { hint }),
+    ...(unconfirmed && status === 'needs-review' && { unconfirmed }),
     finding,
     ...(origin && { origin }),
   };
