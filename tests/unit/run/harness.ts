@@ -65,6 +65,8 @@ export const cta = (w: number): DomSnapshot =>
         text: 'Start free',
         selector: '#cta',
         box: { x: 100, y: 100, w, h: 50 },
+        // The page paints this box in the same dark as the design image: a faithful implementation.
+        style: { ...domElement().style, backgroundColor: 'rgb(30, 30, 30)' },
       }),
     ],
   });

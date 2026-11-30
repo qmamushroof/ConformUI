@@ -15,6 +15,7 @@ import {
   type ViewportId,
 } from '@kernel';
 import { compareRuns, runSummary, summarise } from './compare';
+import { deriveChecks } from './derived';
 import { resultFromOutcome, sortedFindings } from './findings';
 import { runHandler } from './handlers';
 import { type JudgeItem, judgeStage, keyOf, type ViewportRun } from './judge';
@@ -31,6 +32,26 @@ function thresholdsOf(values: Record<string, unknown>): Thresholds {
   const out: Record<string, unknown> = {};
   for (const k of THRESHOLD_KEYS) out[k] = values[k];
   return out as unknown as Thresholds;
+}
+
+/**
+ * A derived comparison (SPEC-RUN-14) appears only while it deviates. One that failed in the baseline and is absent now
+ * has been fixed: it is recorded as a pass so Re-verify can call it resolved.
+ */
+function settledDerived(baseline: Run, run: Run): RequirementResult[] {
+  const now = new Set(run.results.map((r) => `${r.requirementId}:${r.viewport}`));
+  return baseline.results
+    .filter((r) => r.requirementId.includes('+') && (r.status === 'fail' || r.status === 'needs-review'))
+    .filter((r) => !now.has(`${r.requirementId}:${r.viewport}`))
+    .map(
+      (r): RequirementResult => ({
+        requirementId: r.requirementId,
+        viewport: r.viewport,
+        status: 'pass',
+        engine: 'measured',
+        confidence: 'high',
+      }),
+    );
 }
 
 interface Evaluated {
@@ -120,6 +141,7 @@ export function createRunService(d: RunDeps): RunService {
     runId: string,
     emit: (s: TraceStep) => void,
     signal?: AbortSignal,
+    derive = true,
   ): Promise<Evaluated> {
     const accepted = contract.requirements.filter((r) => r.accepted);
     const results = new Map<string, RequirementResult>();
@@ -203,6 +225,14 @@ export function createRunService(d: RunDeps): RunService {
           });
         }
       }
+      if (derive && !stopped()) {
+        // SPEC-RUN-14: companion measured comparisons of the elements the Requirements resolve to.
+        try {
+          for (const r of await deriveChecks(mine, v, runId)) slot(keyOf({ id: r.requirementId, viewport }), r);
+        } catch {
+          // A derived comparison never costs the Run its explicit results (PRD-P-09).
+        }
+      }
     }
 
     // A viewport with a capture, no design and no Inferred items (SPEC-RUN-01 step 1).
@@ -274,7 +304,10 @@ export function createRunService(d: RunDeps): RunService {
       };
       const baseline = await baselineOf(projectId, contract.id, runId, createdAt);
       const withBaseline: Run = baseline
-        ? { ...run, baselineRunId: baseline.id, changes: compareRuns(baseline, run) }
+        ? (() => {
+            const full = { ...run, results: [...run.results, ...settledDerived(baseline, run)] };
+            return { ...full, baselineRunId: baseline.id, changes: compareRuns(baseline, full) };
+          })()
         : run;
       await d.store.putRun(withBaseline);
       await d.store.putContract(lockContract(contract));
@@ -297,7 +330,7 @@ export function createRunService(d: RunDeps): RunService {
         on({ kind: 'stage', step });
       };
       // The deterministic stages run again only to find the Judged items; their results are discarded.
-      const ev = await evaluate(contract, vps, runId, () => undefined);
+      const ev = await evaluate(contract, vps, runId, () => undefined, undefined, false);
       const judged = await judgeStage({ d, ctx, isSample: false, runId, on, emit }, ev.items);
       const replaced = new Map(judged.results);
       const results = stored.results.map((r): RequirementResult => {
