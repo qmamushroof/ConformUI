@@ -22,6 +22,8 @@ export interface ModelSpec {
   system: string;
   promptVersion: string;
   hasImages: boolean;
+  /** SPEC-AI-15: a cloud model id that replaces the configured one (the Deep Analysis fallback). */
+  cloudModel?: string;
 }
 
 export interface BuiltModel {
@@ -106,7 +108,10 @@ export function createModelFactory(d: { app: FirebaseApp; config: RuntimeConfig 
 
   return {
     get(spec: ModelSpec): BuiltModel {
-      const modelName = spec.mode === 'ONLY_ON_DEVICE' ? ON_DEVICE_MODEL_NAME : cloudModelName(spec.mode, spec.task);
+      const modelName =
+        spec.mode === 'ONLY_ON_DEVICE'
+          ? ON_DEVICE_MODEL_NAME
+          : (spec.cloudModel ?? cloudModelName(spec.mode, spec.task));
       const key = JSON.stringify([spec.mode, spec.task, modelName, spec.promptVersion, spec.hasImages]);
       const hit = cache.get(key);
       if (hit) return hit;

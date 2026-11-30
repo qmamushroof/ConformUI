@@ -13,21 +13,22 @@ const NO_FACTS: Facts = { measurements: [] };
 
 // ---- small helpers ---------------------------------------------------------------------------------------------
 
-const resolvedRect = (r: Requirement): Rect | undefined => (r.region && 'rect' in r.region ? r.region.rect : undefined);
+export const resolvedRect = (r: Requirement): Rect | undefined =>
+  r.region && 'rect' in r.region ? r.region.rect : undefined;
 const suggestedRect = (r: Requirement): Rect | undefined =>
   r.region && 'unresolved' in r.region ? r.region.suggested : undefined;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
-const roundRect = (r: Rect): Rect => ({
+export const roundRect = (r: Rect): Rect => ({
   x: Math.round(r.x),
   y: Math.round(r.y),
   w: Math.round(r.w),
   h: Math.round(r.h),
 });
-const scaleRect = (r: Rect, s: number): Rect => ({ x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
+export const scaleRect = (r: Rect, s: number): Rect => ({ x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
 const intersects = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-function union(rs: Rect[]): Rect | undefined {
+export function union(rs: Rect[]): Rect | undefined {
   if (rs.length === 0) return undefined;
   const x0 = Math.min(...rs.map((r) => r.x));
   const y0 = Math.min(...rs.map((r) => r.y));
@@ -35,7 +36,7 @@ function union(rs: Rect[]): Rect | undefined {
   const y1 = Math.max(...rs.map((r) => r.y + r.h));
   return roundRect({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 }
-const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+export const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 const NEAR_TEXT = 0.9;
 /** 1 for identical strings, falling with the edit distance relative to the longer one. */
 export function similarity(a: string, b: string): number {
@@ -56,12 +57,12 @@ export function similarity(a: string, b: string): number {
   }
   return 1 - (prev[b.length] as number) / longest;
 }
-const signedPct = (p: number) => `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(1)}%`;
+export const signedPct = (p: number) => `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(1)}%`;
 const short = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 const VIEWPORT_WIDTH = (v: ViewportCtx) => v.captureImage.cssWidth;
 
-function scaleOf(v: ViewportCtx): number {
+export function scaleOf(v: ViewportCtx): number {
   return v.designImage && v.designImage.cssWidth > 0 ? v.captureImage.cssWidth / v.designImage.cssWidth : 1;
 }
 
@@ -78,7 +79,7 @@ const NOUN: Record<string, string> = {
 };
 
 /** A human label for the element a statement is about; never a raw CSS selector (that stays in facts and the fix). */
-function subject(req: Requirement, m?: { text?: string; tag?: string }, el?: DomElement): string {
+export function subject(req: Requirement, m?: { text?: string; tag?: string }, el?: DomElement): string {
   if (req.primary) return 'Primary CTA';
   if (m?.text) return `"${m.text}"`;
   const tag = m?.tag ?? el?.tag;
@@ -201,7 +202,12 @@ const regionOn = (req: Requirement, v: ViewportCtx): Rect | undefined => {
 };
 
 /** Visible matches; with several, those touching the region win (position drift is Judged-only, S21). */
-async function find(v: ViewportCtx, m: Parameters<ViewportCtx['m']['matchElements']>[1], region?: Rect, any = false) {
+export async function find(
+  v: ViewportCtx,
+  m: Parameters<ViewportCtx['m']['matchElements']>[1],
+  region?: Rect,
+  any = false,
+) {
   if (!v.dom) return [];
   const all = mostSpecificFirst(
     (await v.m.matchElements(v.dom, m)).filter((e) => any || e.visible),
@@ -216,7 +222,7 @@ async function find(v: ViewportCtx, m: Parameters<ViewportCtx['m']['matchElement
  * Matching by text also matches every ancestor that contains the words (the nav that holds the link, the section that
  * holds the heading). The element whose own words are exactly these, then the smallest, is the one meant.
  */
-function mostSpecificFirst(found: DomElement[], m: { text?: string }): DomElement[] {
+export function mostSpecificFirst(found: DomElement[], m: { text?: string }): DomElement[] {
   if (found.length <= 1 || !m.text) return found;
   const wanted = norm(m.text);
   const exact = (e: DomElement) => norm(e.text ?? e.name ?? '') === wanted;
@@ -227,7 +233,7 @@ function mostSpecificFirst(found: DomElement[], m: { text?: string }): DomElemen
     .map((x) => x.e);
 }
 
-function parseColour(css: string): { lab: Oklab; alpha: number } | undefined {
+export function parseColour(css: string): { lab: Oklab; alpha: number } | undefined {
   const m =
     /^rgba?\(\s*(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)[ ,]+(\d+(?:\.\d+)?)(?:\s*[,/]\s*(\d*\.?\d+%?))?\s*\)$/i.exec(
       css.trim(),
@@ -238,7 +244,7 @@ function parseColour(css: string): { lab: Oklab; alpha: number } | undefined {
 }
 
 /** Computed colour of `el`; a transparent background reads the nearest opaque ancestor. */
-function observedColour(dom: NonNullable<ViewportCtx['dom']>, el: DomElement, property: 'background' | 'text') {
+export function observedColour(dom: NonNullable<ViewportCtx['dom']>, el: DomElement, property: 'background' | 'text') {
   const byIndex = new Map(dom.elements.map((e) => [e.i, e]));
   let cur: DomElement | undefined = el;
   for (let hops = 0; cur && hops < 64; hops++) {
@@ -394,7 +400,7 @@ const text: Handler<'text'> = async (req, v) => {
 
 // ---- size, spacing ---------------------------------------------------------------------------------------------
 
-const sizeSeverity = (pct: number, major: number): Severity => (Math.abs(pct) >= major ? 'major' : 'minor');
+export const sizeSeverity = (pct: number, major: number): Severity => (Math.abs(pct) >= major ? 'major' : 'minor');
 
 const size: Handler<'size'> = async (req, v) => {
   const { dimension } = req.check;
