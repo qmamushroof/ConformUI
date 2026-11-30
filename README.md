@@ -15,7 +15,7 @@ Hybrid on-device and cloud AI through Firebase AI Logic, in one installable, off
 [![On-device: Gemini Nano 4](https://img.shields.io/badge/on--device-Gemini%20Nano%204-1a73e8.svg)](#on-device-ai-gemini-nano-4)
 [![TypeScript and React](https://img.shields.io/badge/TypeScript-React%2019-3178c6.svg)](#architecture)
 
-**[Live app](https://conformui.web.app)** · <!-- VIDEO_URL --> **[Quick start](#quick-start)** · **[On-device AI](#on-device-ai-gemini-nano-4)** · **[Screenshots](#screenshots)** · **[Docs](docs/)**
+**[Live app](https://conformui.web.app)** · **[Demo video](https://youtu.be/M5T5-dsq0_s)** · **[Quick start](#quick-start)** · **[On-device AI](#on-device-ai-gemini-nano-4)** · **[Screenshots](#screenshots)** · **[Docs](docs/)**
 
 <br>
 
@@ -331,7 +331,9 @@ Results recorded on the hosted app at https://conformui.web.app.
 
 ## Demo video
 
-<!-- VIDEO_URL -->
+[![ConformUI demo video](https://img.youtube.com/vi/M5T5-dsq0_s/maxresdefault.jpg)](https://youtu.be/M5T5-dsq0_s)
+
+**[Watch the demo on YouTube](https://youtu.be/M5T5-dsq0_s)** (2:56)
 
 The demo shows the sample project end to end in under three minutes: on-device first pass, Run, Findings, Deep Analysis and Re-verify.
 
@@ -347,7 +349,7 @@ Projects, images, DOM snapshots, Contracts, Runs and settings stay on your devic
 
 ## Built during the hackathon
 
-The first commit in this repository is dated 25 November 2026, and work continued to 27 November 2026 (see `git log`). The hackathon submission period began on 11 November 2026, so all of the code, the sample site, the tests and these docs were built inside it. The PRD, SPEC and ROADMAP were written first and the app was built from them.
+The first commit in this repository is dated 25 November 2026 (see `git log`). The hackathon submission period began on 11 November 2026, so all of the code, the sample site, the tests and these docs were built inside it. The PRD, SPEC and ROADMAP were written first and the app was built from them.
 
 ## Third-party software
 

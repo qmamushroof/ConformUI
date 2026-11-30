@@ -1,6 +1,6 @@
 # Devpost submission text: ConformUI
 
-Copy each section into the Devpost form. The demo video link is added by the owner.
+Copy each section into the Devpost form.
 
 ## Project name
 
@@ -18,7 +18,7 @@ Web/Chrome: an installable PWA (Web, desktop and mobile), with on-device Gemini 
 
 - Working app: https://conformui.web.app
 - Repository (public, Apache-2.0): https://github.com/qmamushroof/ConformUI
-- Demo video: (YouTube link)
+- Demo video: https://youtu.be/M5T5-dsq0_s
 
 ## Description
 
@@ -85,7 +85,7 @@ For the on-device path, enable `chrome://flags/#gemma4-for-built-in-ai` and `chr
 
 ## What was built during the hackathon
 
-All of it. The first commit is dated 25 November 2026, and work continued to 27 November 2026. The submission period began on 11 November 2026. The app, the sample site, the tests and the docs were written in that period (see `git log`).
+All of it. The first commit is dated 25 November 2026. The submission period began on 11 November 2026. The app, the sample site, the tests and the docs were written in that period (see `git log`).
 
 ## Requirements checklist
 
@@ -100,6 +100,7 @@ All of it. The first commit is dated 25 November 2026, and work continued to 27 
 | Offline handling | Service worker `src/app/sw.ts`; `OFFLINE` error code in `src/shared/kernel/errors.ts`. Tests: `tests/e2e/e2-offline.spec.ts`, `tests/e2e/e11-pwa.spec.ts`. |
 | Model availability and error handling | `src/platform/ai-engine/status.ts` and the Engine panel in Settings (download, unavailable reasons, enable steps). Tests: `tests/unit/ai-engine/status.test.ts`, `tests/e2e/error-states.spec.ts`. |
 | Inference mode shown to the user | Engine badge and Engine trace read from `inferenceSource` in `src/platform/ai-engine/run.ts`; Engine pill in the header; Settings > Engine. |
+| Demo video, 2:56, public | https://youtu.be/M5T5-dsq0_s |
 | Public repo | https://github.com/qmamushroof/ConformUI |
 | Apache-2.0 licence detectable | `LICENSE` is the unmodified Apache-2.0 text, and GitHub detects it as Apache-2.0. `NOTICE` and `package.json` agree. Test: `tests/unit/license.test.ts`. |
 | Setup instructions | [README](../README.md) (Quick start, Setup, Enabling on-device AI) and [docs/SETUP.md](SETUP.md). |

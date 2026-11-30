@@ -39,7 +39,7 @@
 **Accept:** both `inferenceSource` values seen; App Check accepted (no 401/403); zero CSP violations.
 
 ### 16.6 Demo video · Human · 0 h · needs 16.5
-- [ ] Record per [17](17-DEMO-SCRIPT.md); ≤ 3:00; upload publicly to YouTube; add the link to the README.
+- [x] Record per [17](17-DEMO-SCRIPT.md); ≤ 3:00; upload publicly to YouTube; add the link to the README. Published: https://youtu.be/M5T5-dsq0_s
 
 **Accept:** link plays signed out; length ≤ 3:00.
 
@@ -54,7 +54,7 @@
 | ≥ 1 supported Firebase product | App Check (enforced for AI Logic) + Remote Config (16.4) | [x] |
 | Supported platform | Web/Chrome desktop with on-device Gemma 4 via hybrid; installed PWA (cloud-only path checked in device emulation, PRD-D-32) | [x] |
 | Description: what it does, how AI Logic is used, features and value | README sections (16.2) | [x] |
-| Demo video ≤ 3 min, public | YouTube link (16.6) | [ ] |
+| Demo video ≤ 3 min, public | https://youtu.be/M5T5-dsq0_s (2:56, public) | [x] |
 | Hosted demo | README link to the hosted URL | [x] |
 | Original, no third-party IP | Unbranded sample (S28), original art, font licence file (SPEC §4.11.2) | [x] |
 | Not a chatbot; hybrid shows its value | PRD-P-08; on-device first pass + cloud Deep Analysis in the video | [x] |
