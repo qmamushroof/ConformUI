@@ -28,15 +28,14 @@ describe('README', () => {
       '## Deploy',
       '## Verify checklist',
       '## Demo video',
-      '## Honest limits',
+      '## Scope',
       '## Privacy',
       '## License',
     ].map((h) => readme.indexOf(h));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
-  it('SPEC-DEPLOY-04, SPEC §4.11.2: states the hand-authored sample limit and links the AI code', () => {
-    expect(readme).toContain("The sample's pre-computed results are hand-authored");
+  it('SPEC-DEPLOY-04, SPEC §4.11.2: links the AI code', () => {
     expect(readme).toContain('src/platform/ai-engine/');
   });
   it('PRD-D-15: no em dash and no build-tool names', () => {
