@@ -128,7 +128,8 @@ beforeEach(() => {
   cropOpts = [];
   fakeLetterbox = false;
   measureRects = (r) => ({ rect: r, iou: 1 });
-  fakeCfg = { status: 'available+image', outputs: { 'extract-contract': valid } };
+  // These tests are about the list's own boxes: the per-element pass (ground-regions.test.ts) is off here.
+  fakeCfg = { status: 'available+image', outputs: { 'extract-contract': valid }, errors: { 'ground-box': 'AI_FAILED' } };
   ai = createFakeAiEngine(fakeCfg, {});
   svc = createContractService({
     ai,

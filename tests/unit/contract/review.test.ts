@@ -116,7 +116,7 @@ const draft = (over: Partial<ManualRequirementDraft> = {}): ManualRequirementDra
 beforeEach(() => {
   store = new InMemoryProjectStore();
   blobs = new InMemoryBlobStore();
-  fakeCfg = { status: 'available+image', outputs: { 'extract-contract': valid } };
+  fakeCfg = { status: 'available+image', outputs: { 'extract-contract': valid }, errors: { 'ground-box': 'AI_FAILED' } };
   ai = createFakeAiEngine(fakeCfg, {});
   svc = createContractService({
     ai,
