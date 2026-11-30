@@ -622,3 +622,44 @@ describe('SPEC-CON-09, SPEC-DEMO-03, SPEC-DEMO-05: sample contracts', () => {
     await expect(svc.loadPrecomputedExtraction('nope', [R(1)])).rejects.toMatchObject({ code: 'STORAGE_FAILED' });
   });
 });
+
+describe('accept all holds back unresolved items nobody can anchor', () => {
+  const unresolved = { unresolved: true as const, suggested: { x: 10, y: 10, w: 50, h: 20 } };
+
+  it('an AI item with no region and no text to match stays for review; the rest are accepted', async () => {
+    await seed(['desktop']);
+    await activate({
+      requirements: [
+        R(1, { region: { rect: { x: 0, y: 0, w: 10, h: 10 }, source: 'snapped' } }),
+        R(2, { region: unresolved, check: { kind: 'presence', match: { tag: 'div' } } }),
+        R(3, { region: unresolved, check: { kind: 'presence', match: { text: 'Get started' } } }),
+        R(4, { region: unresolved, check: { kind: 'judged', question: 'Is it a modal dialog?' }, checkType: 'judged' }),
+        R(5, { region: unresolved, check: { kind: 'presence', match: {} }, origin: 'user' }),
+      ],
+    });
+    const c = await svc.accept('c-1', 'all');
+    const accepted = (id: string) => c.requirements.find((r) => r.id === id)?.accepted;
+    expect([accepted('R-01'), accepted('R-02'), accepted('R-03'), accepted('R-04'), accepted('R-05')]).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it('naming the item explicitly accepts it (the person decided)', async () => {
+    await seed(['desktop']);
+    await activate({ requirements: [R(1, { region: unresolved, check: { kind: 'presence', match: { tag: 'div' } } })] });
+    const c = await svc.accept('c-1', ['R-01']);
+    expect(c.requirements[0]?.accepted).toBe(true);
+  });
+
+  it('an item with no region at all (not even a suggestion) and no text is also held back', async () => {
+    await seed(['desktop']);
+    const { region: _drop, ...bare } = R(1, { check: { kind: 'presence', match: { role: 'dialog' } } });
+    await activate({ requirements: [bare as Requirement] });
+    const c = await svc.accept('c-1', 'all');
+    expect(c.requirements[0]?.accepted).toBe(false);
+  });
+});

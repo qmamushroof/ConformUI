@@ -1,6 +1,7 @@
 import type { Contract, Engine, ManualRequirementDraft, Project, Requirement, ViewportId } from '@kernel';
 import { type FC, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { regionDisplay, UNRESOLVED_REGION_NOTE } from '../display';
+import { isHeldForReview } from '../review';
 import { DesignCanvas } from './design-canvas';
 import { Icon } from './icon';
 import { RequirementEditor } from './requirement-editor';
@@ -277,10 +278,18 @@ export const ContractScreen: FC<ContractScreenProps> = (props) => {
 
   const acceptAll = () => {
     if (!cur) return;
-    const n = cur.requirements.filter((r) => !r.accepted).length;
+    const open = cur.requirements.filter((r) => !r.accepted);
+    // Items with no region and no words to find them by are left for a person to look at.
+    const left = open.filter(isHeldForReview).length;
+    const n = open.length - left;
     void run(
       () => service.accept(cur.id, 'all'),
-      () => props.onNotify?.(`Accepted ${plural(n, 'requirement', 'requirements')}`),
+      () =>
+        props.onNotify?.(
+          left > 0
+            ? `Accepted ${plural(n, 'requirement', 'requirements')}, ${left} left to review (no region, nothing to match)`
+            : `Accepted ${plural(n, 'requirement', 'requirements')}`,
+        ),
     );
   };
 
