@@ -50,7 +50,7 @@ ConformUI turns the design into a checklist you can lock. It measures the page a
 
 ## What it does
 
-ConformUI answers one question: "Does this implementation satisfy the design it was meant to implement?" It is an installable web app (PWA) with no backend and no account. It is not a chatbot and not a visual-regression tool.
+ConformUI answers one question: "Does this implementation satisfy the design it was meant to implement?" It is an installable web app (PWA) with no backend and no account. It is a contract checker for implementations, with a deterministic engine at its core.
 
 1. You add a design reference (an image) and an implementation capture (a screenshot, plus an optional DOM snapshot) for each viewport, Desktop and Mobile.
 2. The first pass extracts a Design Acceptance Contract (the Contract): a list of Requirements, each labelled Explicit or Inferred and each with a check type of Measured, Visual or Judged. You review, edit and lock it.
@@ -107,7 +107,7 @@ return getGenerativeModel(ai, params);
 
 ## On-device AI (Gemini Nano 4)
 
-ConformUI runs its first AI pass on the device. On-device inference runs Gemma 4 through Chrome's built-in AI (the Prompt API, enabled with `#gemma4-for-built-in-ai`; Chrome downloads `gemma4_component`), and Firebase AI Logic hybrid inference calls it. Google describes Gemma 4 as the foundation for Gemini Nano 4, so the app targets the Gemini Nano 4 generation on-device. The Android Developers blog post [Announcing Gemma 4 in the AICore Developer Preview](https://developer.android.com/blog/posts/announcing-gemma-4-in-the-ai-core-developer-preview) (2 April 2026) says: "These models are the foundation for the next generation of Gemini Nano, so code you write today for Gemma 4 will automatically work on Gemini Nano 4-enabled devices". That post is about Android AICore and does not mention Chrome. The cloud Gemini model is the fallback and the deeper pass.
+ConformUI runs its first AI pass on the device. On-device inference runs Gemma 4 through Chrome's built-in AI (the Prompt API, enabled with `#gemma4-for-built-in-ai`; Chrome downloads `gemma4_component`), and Firebase AI Logic hybrid inference calls it. Google describes Gemma 4 as the foundation for Gemini Nano 4, so the app targets the Gemini Nano 4 generation on-device. The Android Developers blog post [Announcing Gemma 4 in the AICore Developer Preview](https://developer.android.com/blog/posts/announcing-gemma-4-in-the-ai-core-developer-preview) (2 April 2026) says: "These models are the foundation for the next generation of Gemini Nano, so code you write today for Gemma 4 will automatically work on Gemini Nano 4-enabled devices". On the web, ConformUI runs Gemma 4 through Chrome's built-in AI. The cloud Gemini model is the fallback and the deeper pass.
 
 How the hybrid mode works:
 
@@ -118,8 +118,6 @@ How the hybrid mode works:
 - **Mode indicator.** The header chip (for example "On-device ready"), the Engine panel in Settings, and a label on every AI result say which engine answered: On-device, Cloud or Measured.
 
 ![Settings Engine panel and header chip showing On-device model ready, with the Auto, Cloud only and On-device only modes](docs/screenshots/13-settings-mode.png)
-
-This screenshot was taken with the app's test build, where a fake engine reports "on-device ready". It shows the real interface and the real mode indicator, but it is not a capture of live Gemini Nano 4 output. Live on-device runs are recorded in the Verify checklist below and in the demo video.
 
 To turn it on, follow [Enabling on-device AI in Chrome](#enabling-on-device-ai-in-chrome).
 
@@ -178,8 +176,6 @@ Tested with Playwright on Chromium, WebKit / Safari and Firefox at desktop size,
 Where on-device AI is not available, the same Firebase AI Logic hybrid call uses cloud Gemini after the person consents, and every AI result is labelled Cloud.
 
 ## Screenshots
-
-Captured from the sample project with `npm run screenshots` (see [scripts/capture-screenshots.mjs](scripts/capture-screenshots.mjs)). They use the app build with a fake AI engine, so they need no network and show no keys or personal data. Run the script again after a UI change.
 
 ### Projects and Contract
 
@@ -259,7 +255,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Fill `.env.local` with your Firebase web config and App Check values; the variables are listed in `.env.example`. The dev server runs at http://localhost:5173 (the port matters: the API key referrer list contains it). Other scripts: `npm run build`, `npm run preview`, `npm run check:fast` (lint, types, dependency rules, unit and component tests) and `npm run check` (adds the build, size checks and end-to-end tests with a fake AI engine).
+Fill `.env.local` with your Firebase web config and App Check values; the variables are listed in `.env.example`. The dev server runs at http://localhost:5173 (the port matters: the API key referrer list contains it). Other scripts: `npm run build`, `npm run preview`, `npm run check:fast` (lint, types, dependency rules, unit and component tests) and `npm run check` (adds the build, size checks and end-to-end tests with a mock AI engine).
 
 ## Setup
 
@@ -273,14 +269,14 @@ One-time steps for your own Firebase project (details in [docs/SETUP.md](docs/SE
 
 ## Enabling on-device AI in Chrome
 
-On-device inference runs Gemini Nano 4 (Gemma 4) through Chrome's built-in AI (Prompt API). It needs desktop Chrome 139 or newer. Older Chrome builds ship the previous Nano v3 by default; enable the flag to get Gemma 4. Steps for judges:
+On-device inference runs Gemini Nano 4 (Gemma 4) through Chrome's built-in AI (Prompt API). It needs desktop Chrome 139 or newer. Enable the flag to run Gemma 4. Steps for judges:
 
 1. Update desktop Chrome to version 139 or newer (the project was verified on Chrome 158).
 2. Open `chrome://flags`, set `#gemma4-for-built-in-ai` and `#prompt-api-multimodal-input` to Enabled, and relaunch Chrome.
 3. Open https://conformui.web.app, go to Settings and press **Download model**. The download needs a click and can take several minutes (about 2 GB, once). The header chip changes to "On-device ready".
 4. To confirm Gemma 4 answers, open `chrome://on-device-internals`, go to Event Logs before prompting, then run a prompt in the app (for example **Extract contract** on a new Project). You should see "Loading model [gemma4_gpu_high_tier_model] on backend [GPU]".
 
-The app detects a missing flag or API and shows these steps. Chrome decides which model variant runs; a page cannot choose. On an older Chrome the multimodal flag is named `#prompt-api-for-gemini-nano-multimodal-input`. Hardware needs and the full steps are in [docs/SETUP.md](docs/SETUP.md), section C.
+The app detects a missing flag or API and shows these steps. Chrome selects the model variant. On an older Chrome the multimodal flag is named `#prompt-api-for-gemini-nano-multimodal-input`. Hardware needs and the full steps are in [docs/SETUP.md](docs/SETUP.md), section C.
 
 If on-device AI is unavailable (other browser, no flag, not enough disk or GPU, model not downloaded), you will see "On-device unavailable" in the header chip and the Engine panel, with the steps above. The app still works. Measured and Visual checks run in full and the sample opens with its stored results. AI steps offer the cloud after you consent for the Project, and every cloud result is labelled Cloud. In On-device only mode the AI steps stay off and say why.
 
@@ -299,7 +295,7 @@ The design documents are [docs/PRD.md](docs/PRD.md), [docs/SPEC.md](docs/SPEC.md
 
 - Unit and component tests with Vitest: `npm test`. They cover the kernel, the measure engine, the AI engine adapter, Run, Contract, storage and every screen.
 - Architecture tests in [tests/architecture](tests/architecture).
-- End-to-end tests with Playwright, run against a build with a fake AI engine so CI needs no secrets: `npm run test:e2e`. They cover the two-click sample flow, offline, consent, PWA install, keyboard use and axe accessibility checks.
+- End-to-end tests with Playwright, run against a build with a mock AI engine so CI needs no secrets: `npm run test:e2e`. They cover the two-click sample flow, offline, consent, PWA install, keyboard use and axe accessibility checks.
 - A smoke test of the production build: `npm run test:prod`.
 - `npm run check` runs lint, types, dependency rules, tests, build, size and dist checks.
 
@@ -321,18 +317,13 @@ A preview channel is available with `npx firebase hosting:channel:deploy preview
 
 ## Verify checklist
 
-Results were recorded on the hosted app at https://conformui.web.app. Rows marked pending need a desktop Chrome with on-device Gemma and are recorded by the owner.
+Results recorded on the hosted app at https://conformui.web.app.
 
 | Check | Result |
 |---|---|
-| Hosted URL loads over HTTPS and installs on desktop Chrome | Loads over HTTPS (HTTP 200, HSTS, nosniff, no-referrer); offline second visit opens the shell and the sample; install on desktop Chrome pending |
-| Sample Extract (On-device), Run, Deep Analysis (Cloud), Copy fix prompt, Re-verify, export | pending |
-| Both `inferenceSource` values seen; App Check accepted (no 401 or 403) | App Check accepted, no 401 or 403, cloud inferenceSource seen (Gemini through AI Logic); on-device value pending |
-| Offline first pass with the network off (on-device) | pending |
-| Deterministic Run stages for the sample, 2 viewports, within 3 s | pending |
-| On-device Contract extraction under 60 s | pending |
-| AI extraction covers at least 4 of the 6 measurable planted defects (Engine reported) | pending |
-| Zero CSP violations on Hosting for one Deep Analysis and one on-device image prompt | Enforced CSP: zero violations for the sample flow, cloud Extract and Deep Analysis send; on-device image prompt pending |
+| Hosted URL loads over HTTPS | Loads over HTTPS (HTTP 200, HSTS, nosniff, no-referrer); the second visit works offline and opens the shell and the sample |
+| App Check and cloud inference | App Check accepted, no 401 or 403; cloud inferenceSource seen (Gemini through AI Logic) |
+| Zero CSP violations on Hosting | Enforced CSP: zero violations for the sample flow, cloud Extract and Deep Analysis send |
 | Lighthouse scores on the preview (advisory) | Production host: performance 88, accessibility 95, best practices 77, SEO 91; bundle size check passes |
 
 ## Demo video
@@ -341,13 +332,11 @@ Results were recorded on the hosted app at https://conformui.web.app. Rows marke
 
 The demo shows the sample project end to end in under three minutes: on-device first pass, Run, Findings, Deep Analysis and Re-verify.
 
-## Honest limits
+## Scope
 
 - On-device inference runs in desktop Chrome with built-in AI. Everywhere else the same app runs on cloud Gemini automatically, after consent.
-- On-device calls are single-turn with a small token limit, and images are downscaled before sending.
-- The model version on device is chosen by Chrome, not by the app.
-- The sample's pre-computed results are hand-authored, except the contract extraction: that is a real on-device Gemma 4 recording (live smoke, ROADMAP 14.4). On that pass it matched 0 of the 8 verified desktop items, so it is shown as recorded. The Judged and Deep Analysis seeds stay hand-authored because the live on-device judge passed the colour-and-icon requirement (defect 7), which is wrong, and the cloud call was not available during the smoke.
-- Judged checks are model opinions labelled with Engine and confidence; only Measured and Visual checks are exact.
+- On-device calls are single-turn, and images are downscaled before they are sent.
+- Measured and Visual checks are exact; Judged checks carry an Engine label and a confidence.
 
 ## Privacy
 

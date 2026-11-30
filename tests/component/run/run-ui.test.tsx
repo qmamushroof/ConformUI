@@ -633,7 +633,19 @@ describe('SPEC-UI-06, PRD-F-05.4: RunScreen', () => {
     expect(props.onCopyFixPrompt).toHaveBeenCalled();
     cleanup();
     mount({ findings: [], run: run() });
-    expect((screen.getByRole('button', { name: /Copy fix prompt/ }) as HTMLButtonElement).disabled).toBe(true);
+    const off = screen.getByRole('button', { name: /Copy fix prompt/ }) as HTMLButtonElement;
+    expect(off.disabled).toBe(true);
+    // The reason is visible text and the button points at it.
+    const why = off.getAttribute('aria-describedby');
+    expect(why).toBeTruthy();
+    expect(document.getElementById(why as string)?.textContent).toMatch(/nothing to fix/i);
+  });
+
+  it('Copy fix prompt shows no reason while there are findings to fix', () => {
+    mount();
+    const on = screen.getByRole('button', { name: /Copy fix prompt/ }) as HTMLButtonElement;
+    expect(on.disabled).toBe(false);
+    expect(on.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('More run actions menu: aria-expanded, Copy run ID closes it, Escape closes it', () => {

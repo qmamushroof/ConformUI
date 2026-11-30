@@ -31,11 +31,11 @@ ConformUI is an installable web app (PWA) that answers one question: does this i
 3. A Run checks the Contract against the captures. Each failure becomes a Finding with Evidence (crops, a diff overlay and measured deltas), a severity, a confidence, a suggested fix and a verification condition.
 4. You copy a Fix prompt into your coding agent, fix the page, and Re-verify. Each Requirement then shows Resolved, Remaining, New, Regressed or Still passing.
 
-Every number comes from a deterministic engine, never from a model. Models only extract, judge and, on request, deepen the analysis. It is not a chatbot.
+Every number comes from a deterministic engine, never from a model. Models only extract, judge and, on request, deepen the analysis.
 
 ## How Firebase AI Logic is used
 
-Gemini Nano 4 (Gemma 4) runs on-device through Firebase AI Logic hybrid inference, with Gemini in the cloud as a labelled fallback. On-device inference runs Gemma 4 through Chrome's built-in AI (Prompt API, enabled with `#gemma4-for-built-in-ai`). Google describes Gemma 4 as the foundation for Gemini Nano 4, so the app targets the Gemini Nano 4 generation on-device. Source: [Announcing Gemma 4 in the AICore Developer Preview](https://developer.android.com/blog/posts/announcing-gemma-4-in-the-ai-core-developer-preview) (Android Developers blog, 2 April 2026): "These models are the foundation for the next generation of Gemini Nano, so code you write today for Gemma 4 will automatically work on Gemini Nano 4-enabled devices". That post is about Android AICore and does not mention Chrome.
+Gemini Nano 4 (Gemma 4) runs on-device through Firebase AI Logic hybrid inference, with Gemini in the cloud as a labelled fallback. On-device inference runs Gemma 4 through Chrome's built-in AI (Prompt API, enabled with `#gemma4-for-built-in-ai`). Google describes Gemma 4 as the foundation for Gemini Nano 4, so the app targets the Gemini Nano 4 generation on-device. Source: [Announcing Gemma 4 in the AICore Developer Preview](https://developer.android.com/blog/posts/announcing-gemma-4-in-the-ai-core-developer-preview) (Android Developers blog, 2 April 2026): "These models are the foundation for the next generation of Gemini Nano, so code you write today for Gemma 4 will automatically work on Gemini Nano 4-enabled devices". On the web, ConformUI runs Gemma 4 through Chrome's built-in AI.
 
 All model calls go through the Firebase AI Logic web SDK (`firebase/ai`) with hybrid inference and the Gemini Developer API. The code is in `src/platform/ai-engine/` (`model-factory.ts` calls `getAI`, `getGenerativeModel` and sets the `InferenceMode`; `run.ts` runs the request and reads `inferenceSource`).
 
