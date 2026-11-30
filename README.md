@@ -331,9 +331,9 @@ Results recorded on the hosted app at https://conformui.web.app.
 
 ## Demo video
 
-[![ConformUI demo video](https://img.youtube.com/vi/M5T5-dsq0_s/maxresdefault.jpg)](https://youtu.be/M5T5-dsq0_s)
+https://github.com/user-attachments/assets/a103b6b7-dd0a-43e3-ad6a-4d81fdc0b97a
 
-**[Watch the demo on YouTube](https://youtu.be/M5T5-dsq0_s)** (2:56)
+**[Watch in full quality on YouTube](https://youtu.be/M5T5-dsq0_s)** (2:56)
 
 The demo shows the sample project end to end in under three minutes: on-device first pass, Run, Findings, Deep Analysis and Re-verify.
 
