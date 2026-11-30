@@ -36,6 +36,26 @@ function union(rs: Rect[]): Rect | undefined {
   return roundRect({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 }
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const NEAR_TEXT = 0.9;
+/** 1 for identical strings, falling with the edit distance relative to the longer one. */
+function similarity(a: string, b: string): number {
+  if (a === b) return 1;
+  const longest = Math.max(a.length, b.length);
+  if (longest === 0 || longest > 400) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        (prev[j] as number) + 1,
+        (row[j - 1] as number) + 1,
+        (prev[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = row;
+  }
+  return 1 - (prev[b.length] as number) / longest;
+}
 const signedPct = (p: number) => `${p < 0 ? '−' : '+'}${Math.abs(p).toFixed(1)}%`;
 const short = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -112,6 +132,38 @@ function regionIssue(req: Requirement, hint: string): ResultOutcome {
   });
 }
 
+/** SPEC-RUN-04 with a page to read: the design region is unusable but the element was found in the DOM snapshot. */
+function unresolvedMeasured(
+  req: Requirement,
+  el: DomElement,
+  m: { name: string; observed: number; unit: Measurement['unit']; design?: number; note?: string },
+): ResultOutcome {
+  const designCrop = resolvedRect(req) ?? suggestedRect(req);
+  const measurement: Measurement = {
+    name: m.name,
+    ...(m.design !== undefined && { design: m.design, delta: round3(m.observed - m.design) }),
+    observed: m.observed,
+    unit: m.unit,
+    source: { ...(m.design !== undefined && { design: 'design-image' as const }), observed: 'dom-snapshot' },
+  };
+  const seen = m.note ?? `The page has ${m.name} at ${m.observed} ${m.unit === 'px' ? 'px' : ''}`.trim();
+  return done({
+    status: 'needs-review',
+    unconfirmed: true,
+    confidence: 'low',
+    severity: baseSeverity(req),
+    hint: 'the design region could not be resolved',
+    statement: `${seen}; the design region could not be resolved, so it was not compared. Check it by eye against the design.`,
+    fix: 'Check this item against the design, or re-open the contract to fix its region.',
+    facts: {
+      measurements: [measurement],
+      selector: el.selector,
+      captureCrop: roundRect(el.box),
+      ...(designCrop && { designCrop: roundRect(designCrop) }),
+    },
+  });
+}
+
 const misaligned = (req: Requirement): ResultOutcome =>
   done({
     status: 'not-checked',
@@ -151,10 +203,28 @@ const regionOn = (req: Requirement, v: ViewportCtx): Rect | undefined => {
 /** Visible matches; with several, those touching the region win (position drift is Judged-only, S21). */
 async function find(v: ViewportCtx, m: Parameters<ViewportCtx['m']['matchElements']>[1], region?: Rect, any = false) {
   if (!v.dom) return [];
-  const all = (await v.m.matchElements(v.dom, m)).filter((e) => any || e.visible);
+  const all = mostSpecificFirst(
+    (await v.m.matchElements(v.dom, m)).filter((e) => any || e.visible),
+    m,
+  );
   if (!region || all.length <= 1) return all;
   const inside = all.filter((e) => intersects(e.box, region));
   return inside.length > 0 ? inside : all;
+}
+
+/**
+ * Matching by text also matches every ancestor that contains the words (the nav that holds the link, the section that
+ * holds the heading). The element whose own words are exactly these, then the smallest, is the one meant.
+ */
+function mostSpecificFirst(found: DomElement[], m: { text?: string }): DomElement[] {
+  if (found.length <= 1 || !m.text) return found;
+  const wanted = norm(m.text);
+  const exact = (e: DomElement) => norm(e.text ?? e.name ?? '') === wanted;
+  const size = (e: DomElement) => e.box.w * e.box.h;
+  return found
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => Number(!exact(a.e)) - Number(!exact(b.e)) || size(a.e) - size(b.e) || a.i - b.i)
+    .map((x) => x.e);
 }
 
 function parseColour(css: string): { lab: Oklab; alpha: number } | undefined {
@@ -298,6 +368,19 @@ const text: Handler<'text'> = async (req, v) => {
       : region && { captureCrop: roundRect(region) }),
   };
   if (hit) return done({ status: 'pass', confidence: 'high', facts });
+  // A small model misreads a letter or a space now and then; a page that says nearly the same words is not a defect.
+  const near = found.find((e) => similarity(wanted, norm(e.text ?? e.name ?? '')) >= NEAR_TEXT);
+  if (near) {
+    return done({
+      status: 'needs-review',
+      unconfirmed: true,
+      confidence: 'low',
+      severity: 'minor',
+      statement: `${req.statement}: the page says "${short(near.text ?? near.name ?? '', 60)}", nearly identical to the expected "${short(req.check.expected, 60)}"; the expected text may have been misread from the design, so confirm it by eye.`,
+      fix: `Compare the wording with the design and correct whichever differs.`,
+      facts: { ...facts, captureCrop: roundRect(near.box), selector: near.selector },
+    });
+  }
   const seen = shown ? `found "${short(shown.text ?? shown.name ?? '', 60)}"` : 'no matching element';
   return done({
     status: 'fail',
@@ -321,7 +404,17 @@ const size: Handler<'size'> = async (req, v) => {
   const width = VIEWPORT_WIDTH(v);
 
   if (v.dom) {
-    if (!region) return regionIssue(req, 'the design region could not be resolved');
+    if (!region) {
+      // The page can still be read: find the element by its words and report what it measures. The design side has no
+      // trustworthy region, so this is evidence for a person, never a verdict.
+      const [found] = await find(v, req.check.match);
+      if (!found) return regionIssue(req, 'the design region could not be resolved');
+      return unresolvedMeasured(req, found, {
+        name: `${subject(req, req.check.match, found)} ${dimension}`,
+        observed: Math.round(dimension === 'width' ? found.box.w : found.box.h),
+        unit: 'px',
+      });
+    }
     const [el] = await find(v, req.check.match, regionOn(req, v));
     if (!el) return regionIssue(req, 'no element in the DOM snapshot matches this item');
     const observed = dimension === 'width' ? el.box.w : el.box.h;
@@ -513,9 +606,29 @@ const colour: Handler<'colour'> = async (req, v) => {
   if (!v.dom) return judgeNeed(req, { cap: 'medium', strict: false });
   const { property } = req.check;
   const region = resolvedRect(req);
-  if (!region) return regionIssue(req, 'the design region could not be resolved');
+  const loose = suggestedRect(req);
+  if (!region && !loose) return regionIssue(req, 'the design region could not be resolved');
   const design = await v.designPx();
   if (!design) return regionIssue(req, 'there is no design image for this viewport');
+  if (!region && loose) {
+    // The element is found by its words in the page; the design colour is read near the model's rough box. A rough
+    // box can hold the wrong colour, so a difference is shown as numbers for a person and is never a Fail.
+    const [found] = await find(v, req.check.match);
+    if (!found) return regionIssue(req, 'the design region could not be resolved');
+    const seenLoose = observedColour(v.dom, found, property);
+    if (!seenLoose) return regionIssue(req, 'the element colour could not be read from the DOM snapshot');
+    const near = await v.m.dominantColour(design, loose, property);
+    const made = colourMeasurement(`${subject(req, req.check.match, found)} ${property} colour`, near, seenLoose, v.t);
+    const de = round3(made.measurement.observed ?? 0);
+    return unresolvedMeasured(req, found, {
+      name: made.measurement.name,
+      observed: de,
+      unit: made.measurement.unit,
+      design: 0,
+      note: `The ${property} colour of ${subject(req, req.check.match, found)} differs from the design near its suggested region by deltaE ${de.toFixed(2)} (limit ${v.t.colour_delta_e})`,
+    });
+  }
+  if (!region) return regionIssue(req, 'the design region could not be resolved');
   const [el] = await find(v, req.check.match, regionOn(req, v));
   if (!el) return regionIssue(req, 'no element in the DOM snapshot matches this item');
   const seen = observedColour(v.dom, el, property);

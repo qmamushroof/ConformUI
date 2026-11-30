@@ -62,13 +62,27 @@ async function mutate(
 const find = (reqs: Requirement[], id: string): Requirement =>
   reqs.find((r) => r.id === id) ?? fail(`Requirement ${id} not found`);
 
+/**
+ * An AI item whose region could not be resolved and that carries no words to find it by: nothing can show where it is
+ * on the design or locate it in a page, so "Accept all" leaves it for a person (a model that invents an element lands here).
+ */
+export function isHeldForReview(r: Requirement): boolean {
+  if (r.origin !== 'ai') return false;
+  if (r.region && 'rect' in r.region) return false;
+  const text = 'match' in r.check ? r.check.match.text : undefined;
+  const expected = 'expected' in r.check && typeof r.check.expected === 'string' ? r.check.expected : undefined;
+  return !(text?.trim() || expected?.trim());
+}
+
 export const accept = (d: ContractDeps, contractId: string, reqIds: string[] | 'all') =>
   mutate(
     d,
     contractId,
     (reqs) => {
       if (reqIds !== 'all') for (const id of reqIds) find(reqs, id);
-      for (const r of reqs) if (reqIds === 'all' || reqIds.includes(r.id)) r.accepted = true;
+      for (const r of reqs) {
+        if (reqIds === 'all' ? !isHeldForReview(r) : reqIds.includes(r.id)) r.accepted = true;
+      }
       return reqs;
     },
     { infer: true },

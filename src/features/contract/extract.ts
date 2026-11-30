@@ -12,6 +12,7 @@ import {
   type ErrorCode,
   type ExtractOutput,
   ExtractOutputSchema,
+  GroundOutputSchema,
   guardNumbers,
   iou,
   type Letterbox,
@@ -31,6 +32,7 @@ import {
   type ViewportId,
 } from '@kernel';
 import extractPrompt from './prompts/extract-contract.v1.md?raw';
+import groundPrompt from './prompts/ground-box.v1.md?raw';
 import { withInferred } from './review';
 import type { ContractDeps, ExtractOutcome } from './types';
 
@@ -38,13 +40,17 @@ import type { ContractDeps, ExtractOutcome } from './types';
 
 type Ctx = { settings: Settings; status: EngineStatus; projectConsent?: ConsentToken };
 type Item = ExtractOutput['requirements'][number];
+type ExtractBox = Item['box_2d'];
 
 export const EXTRACT_PROMPT_VERSION = 'extract-contract.v1';
+export const GROUND_PROMPT_VERSION = 'ground-box.v1';
 // SPEC-AI-11 verified 2026-11-26: on-device (Gemma 4, Chrome 158) took one 1024x512 JPEG q0.85 band in ~6.6 s and two such images in one
 // prompt in ~13.8 s, with no token-limit error. Keep 1024; no 768 fallback.
 const ON_DEVICE_MAX_SIDE = 1024;
 const CLOUD_MAX_SIDE = 1536;
 const MAX_PER_BAND = 8;
+/** A band with less ink than this (share of its pixels) has nothing drawn in it. */
+const BLANK_BAND_INK = 0.001;
 const DEDUPE_IOU = 0.6;
 const VIEWPORT_ORDER: ViewportId[] = ['desktop', 'mobile', 'tablet'];
 const RETRY_SUFFIX = '\nReturn only valid JSON matching the schema.';
@@ -77,6 +83,21 @@ const userText = (viewport: ViewportId, width: number, band: Band, total: number
     '<<<DATA',
     '(attached image)',
     'DATA>>>',
+  ].join('\n');
+
+/**
+ * One element asked for on its own. A box written inside a long list of requirements drifts tens of pixels off on
+ * the on-device model (measured on real designs: shifted up and narrower than the element); a single short answer
+ * about one named element lands within a few pixels, which is what snapping needs.
+ */
+const groundText = (item: Item, letterboxed: boolean) =>
+  [
+    `Detect the bounding box of: ${item.statement}.`,
+    ...(item.matchHint.text ? [`Its visible text is "${item.matchHint.text}".`] : []),
+    ...(letterboxed
+      ? ['The picture sits in the middle of a square canvas; grey bars are padding, not part of the design.']
+      : []),
+    'Return box_2d as [ymin, xmin, ymax, xmax], integers 0 to 1000 of the whole image.',
   ].join('\n');
 
 function failReason(code: string): NotCheckedReason {
@@ -250,6 +271,19 @@ export async function runExtract(
     const drafts: Draft[] = [];
 
     for (const band of bands) {
+      // A band with nothing drawn in it (the empty end of a page) only invites invented elements: not sent.
+      if ((await d.measure.inkRatio(pixels, band.rect)) < BLANK_BAND_INK) {
+        push({
+          step: `extract-contract:${design.viewport}:band-${band.index}`,
+          engine: plan.mode === 'ONLY_IN_CLOUD' ? 'cloud' : 'on-device',
+          durationMs: 0,
+          bytesSent: 0,
+          requestedMode: plan.mode,
+          promptVersion: EXTRACT_PROMPT_VERSION,
+          note: 'Band is blank: not sent',
+        });
+        continue;
+      }
       const letterbox = maxSide === ON_DEVICE_MAX_SIDE; // cloud models handle any aspect ratio; Chrome stretches
       const img = await d.codec.crop(blobs.get(design.id) as Blob, band.rect, maxSide, 'image/jpeg', { letterbox });
       const lb = img.letterbox ?? IDENTITY;
@@ -302,8 +336,30 @@ export async function runExtract(
 
       const engine = step.engine === 'cloud' ? 'cloud' : 'on-device';
       let tripped = 0;
-      for (const item of parsed.requirements.slice(0, MAX_PER_BAND)) {
-        const read = readBox(item.box_2d, band.rect, lb, letterbox ? lb.side : undefined);
+      const items = parsed.requirements.slice(0, MAX_PER_BAND);
+      // On the device each element is located on its own; any failure keeps the list's box for the rest of the band.
+      const grounded: (unknown | undefined)[] = [];
+      if (engine === 'on-device') {
+        try {
+          for (const item of items) {
+            const res = await d.ai.run({
+              ...req,
+              task: 'ground-box',
+              system: groundPrompt,
+              user: groundText(item, letterbox),
+              promptVersion: GROUND_PROMPT_VERSION,
+            });
+            step.durationMs += res.durationMs;
+            const ok = GroundOutputSchema.safeParse(res.json);
+            grounded.push(ok.success ? ok.data.box_2d : undefined);
+          }
+        } catch (e) {
+          if (!(e instanceof CuiError)) throw e;
+        }
+      }
+      for (const [index, item] of items.entries()) {
+        const own = grounded[index] as ExtractBox | undefined;
+        const read = readBox(own ?? item.box_2d, band.rect, lb, letterbox ? lb.side : undefined);
         const suggested = read?.rect;
         const snapped = suggested ? await d.measure.snapRegion(pixels, suggested, thresholds) : undefined;
         const snappedRect = snapped && 'rect' in snapped ? snapped.rect : undefined;
@@ -314,7 +370,8 @@ export async function runExtract(
           band: band.index,
           statement: item.statement,
           category: item.category,
-          raw: item.box_2d,
+          raw: own ?? item.box_2d,
+          list: own ? item.box_2d : undefined,
           reading: read ? { scale: read.scale, reading: read.reading } : 'rejected',
           suggestedDesignPx: suggested,
           snappedDesignPx: snappedRect ?? 'not snapped',

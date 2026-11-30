@@ -15,7 +15,8 @@ import { ROOT } from '../../architecture/helpers';
 // SPEC §7.3: tests/fixtures/ai/<task>-{valid,malformed,invented-numbers}.json.
 // Used by SPEC-AI-06 (malformed), SPEC-KERNEL-08 (invented numbers), PRD-M-05, PRD-M-03.
 
-const SCHEMAS: Record<AiTask, z.ZodType> = {
+// `ground-box` answers carry a box only: no text for the number guard, so it has no fixtures here (ground-box.test.ts).
+const SCHEMAS: Record<Exclude<AiTask, 'ground-box'>, z.ZodType> = {
   'extract-contract': ExtractOutputSchema,
   'infer-responsive': InferOutputSchema,
   judge: JudgeOutputSchema,
@@ -26,7 +27,7 @@ const SCHEMAS: Record<AiTask, z.ZodType> = {
 const ALLOWED = [1, 2, 3, 8, 220, 390];
 const TEXT_KEYS = new Set(['statement', 'condition', 'explanation', 'suggestedFix', 'crossViewportCause']);
 
-const load = (task: AiTask, kind: string): unknown =>
+const load = (task: keyof typeof SCHEMAS, kind: string): unknown =>
   JSON.parse(readFileSync(join(ROOT, `tests/fixtures/ai/${task}-${kind}.json`), 'utf8'));
 
 function modelText(v: unknown, out: string[] = []): string[] {
@@ -41,7 +42,7 @@ function modelText(v: unknown, out: string[] = []): string[] {
 }
 
 describe('SPEC §7.3, SPEC-KERNEL-03: AI fixtures per task', () => {
-  for (const task of Object.keys(SCHEMAS) as AiTask[]) {
+  for (const task of Object.keys(SCHEMAS) as (keyof typeof SCHEMAS)[]) {
     const schema = SCHEMAS[task];
 
     it(`SPEC-KERNEL-03, SPEC-AI-06: ${task}-valid.json passes the kernel schema`, () => {

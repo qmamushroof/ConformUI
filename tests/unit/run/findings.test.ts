@@ -259,3 +259,50 @@ describe('sort (SPEC-RUN-08, PRD-F-05.3)', () => {
     expect(svc.findings(sampleRun({ results: [] }))).toEqual([]);
   });
 });
+
+describe('one missing element, one finding', () => {
+  const missing = (id: string, over: Partial<Finding> = {}, crop = { x: 510, y: 356, w: 420, h: 68 }): Finding =>
+    finding({
+      id: `run-1:${id}:desktop`,
+      requirementId: id,
+      statement: `${id}: no visible element matches in the DOM snapshot.`,
+      severity: 'critical',
+      evidence: { measurements: [], designCrop: crop },
+      ...over,
+    });
+  const runOf = (...fs: Finding[]): Run =>
+    sampleRun({
+      results: fs.map((f) => requirementResult({ requirementId: f.requirementId, finding: f })),
+    });
+  const svc = () => createRunService({} as never);
+
+  it('two requirements that find the same design area missing give one finding, and it names the other', () => {
+    const out = svc().findings(runOf(missing('R-05'), missing('R-06', {}, { x: 512, y: 360, w: 416, h: 62 })));
+    expect(out.map((f) => f.requirementId)).toEqual(['R-05']);
+    expect(out[0]?.statement).toMatch(/Same cause: R-06\./);
+  });
+
+  it('keeps both when they are different places', () => {
+    const out = svc().findings(runOf(missing('R-05'), missing('R-06', {}, { x: 100, y: 20, w: 80, h: 30 })));
+    expect(out.map((f) => f.requirementId)).toEqual(['R-05', 'R-06']);
+  });
+
+  it('keeps both when one has a located element (a measured deviation is its own finding)', () => {
+    const measured = missing('R-06', {
+      evidence: { measurements: [], designCrop: { x: 510, y: 356, w: 420, h: 68 }, selector: '#pw' },
+    });
+    const out = svc().findings(runOf(missing('R-05'), measured));
+    expect(out).toHaveLength(2);
+  });
+
+  it('keeps both when they are in different viewports, or one is needs-review', () => {
+    expect(svc().findings(runOf(missing('R-05'), missing('R-06', { viewport: 'mobile' })))).toHaveLength(2);
+    expect(svc().findings(runOf(missing('R-05'), missing('R-06', { status: 'needs-review' })))).toHaveLength(2);
+  });
+
+  it('three duplicates collapse to the first and list the others', () => {
+    const out = svc().findings(runOf(missing('R-05'), missing('R-06'), missing('R-07')));
+    expect(out).toHaveLength(1);
+    expect(out[0]?.statement).toMatch(/Same cause: R-06, R-07\./);
+  });
+});
